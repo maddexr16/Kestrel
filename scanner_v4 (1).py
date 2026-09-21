@@ -9,8 +9,8 @@ import requests
 
 # ====== EDIT THESE ======
 # Best practice: set these as environment variables instead of typing them here.
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-CHAT_ID = os.environ.get("CHAT_ID", "REDACTED_CHAT_ID")
+BOT_TOKEN = os.environ.get("REDACTED_BOT_TOKEN" )
+CHAT_ID = os.environ.get("REDACTED_CHAT_ID")
 # Optional: X (Twitter) API bearer token. Without it the bot can only check
 # that the Twitter link is a real profile link, not what the account looks like,
 # and the narrative check below won't have real tweet text to read.
@@ -47,7 +47,11 @@ NARRATIVE_MIN_SCORE = 60   # 0-100; Claude's score for how attention-grabbing
 NARRATIVE_MAX_TWEETS = 5   # how many recent tweets to read, if the X API is set
 
 # ---- Social / legitimacy filters ----
-REQUIRE_WEBSITE = False    # True = reject tokens with no website
+# Socials are optional -- a token with no website/Twitter at all is not rejected
+# for that alone (plenty of legit early runners don't have one yet). But if a
+# token *does* have a website or Twitter link, it still has to hold up: no
+# squatting on a handle/domain another token already used, no copycat name,
+# no scam phrases, no placeholder site, account not suspended/protected, etc.
 MAX_SOFT_FLAGS = 2         # reject if a token collects more than this many warnings
 MIN_TWEETS = 3             # (X API only) account must have at least this many posts
 
@@ -249,9 +253,9 @@ def check_website(url, handle):
     visible = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", page, flags=re.S)
     visible = re.sub(r"<[^>]+>", " ", visible)
     visible = re.sub(r"\s+", " ", visible).strip()
-    h = handle.lower()
+    h = (handle or "").lower()
     return True, {
-        "links_back": f"twitter.com/{h}" in page or f"x.com/{h}" in page,
+        "links_back": bool(h) and (f"twitter.com/{h}" in page or f"x.com/{h}" in page),
         "thin": len(visible) < 150,  # often just a JS-rendered site, so only a warning
     }
 
@@ -326,11 +330,19 @@ def narrative_check(name, symbol, desc, tweets):
         return None, "no Anthropic API key set"
 
     tweet_block = "\n".join(f"- {t}" for t in tweets) if tweets else "(no recent tweets available)"
-    prompt = f"""You are screening Solana memecoins for a trading bot. Judge ONLY how
-attention-grabbing / shareable the coin's story is -- strong meme potential,
-a clear tech angle, or a timely cultural reference -- based purely on the
-text below. This is a marketing/virality judgment, not investment advice,
-and you are not assessing legitimacy or safety (that's handled elsewhere).
+    prompt = f"""You are screening new Solana memecoins for a trading bot. Judge ONLY how
+attention-grabbing / shareable the coin's story is, based purely on the text
+below. This is a marketing/virality judgment, not investment advice, and you
+are not assessing legitimacy or safety (that's handled elsewhere).
+
+Score highly for the same traits that have historically preceded big volume in
+past memecoin runners: an instantly-gettable joke or meme, riding a trending
+cultural/political/internet moment, a strong existing meme template (an
+animal, a character, a well-known in-joke) executed well, a punchy and
+memorable name+ticker pairing, or -- rarer, but scores well when genuine -- a
+clear and novel tech angle. Score low for a generic or derivative name, a
+vague or corporate-sounding description, obvious cash-grab language, or a
+story that just doesn't give anyone a reason to talk about it.
 
 Name: {name}
 Symbol: {symbol}
@@ -398,42 +410,42 @@ def is_copycat(mint, name, created):
 
 
 def social_check(mint, name, p, profile, created):
-    """(True, info) / (False, reason) / (None, reason if temporary)."""
+    """(True, info) / (False, reason) / (None, reason if temporary).
+    A token doesn't need a website or Twitter account to pass -- but whichever
+    of those it does have still has to hold up (no squatting, no copycat name,
+    no scam signals). Socials are a bonus signal here, not a gate."""
     website, handle, problem = parse_links(p, profile)
-    if not handle:
-        return False, problem
 
-    if handle_owner.setdefault(handle.lower(), mint) != mint:
-        return False, f"@{handle} already used by another token"
-    if website and site_owner.setdefault(host_of(website), mint) != mint:
-        return False, "website already used by another token"
     if is_copycat(mint, name, created):
         return False, "copy of an older token with the same name"
 
     flags = []
+    tw = None
+
+    if handle:
+        if handle_owner.setdefault(handle.lower(), mint) != mint:
+            return False, f"@{handle} already used by another token"
+        ok, tw = check_twitter(handle)
+        if ok is False:
+            return False, tw
+        if ok is None:
+            flags.append(f"Twitter account not verified ({tw})")
+            tw = None
+    elif problem == "Twitter link is a post/community, not a direct account link":
+        flags.append(problem)  # they linked *something*, just not a real account
+
     if website:
+        if handle and site_owner.setdefault(host_of(website), mint) != mint:
+            return False, "website already used by another token"
         ok, res = check_website(website, handle)
         if ok is not True:
             return ok, res
-        if not res["links_back"]:
+        if handle and not res["links_back"]:
             flags.append("website doesn't link to the Twitter account")
         if res["thin"]:
             flags.append("website text couldn't be read")
-    elif REQUIRE_WEBSITE:
-        return False, "no website"
-    else:
-        flags.append("no website")
-
-    ok, tw = check_twitter(handle)
-    if ok is False:
-        return False, tw
-    if ok is None:
-        flags.append(f"Twitter account not verified ({tw})")
-        tw = None
 
     desc = ((profile or {}).get("description") or "").strip()
-    if not desc:
-        flags.append("no project description")
 
     if len(flags) > MAX_SOFT_FLAGS:
         return False, "too many warnings: " + "; ".join(flags)
@@ -561,8 +573,10 @@ def make_card(mint, profile):
     if soc["tw"]:
         tw_line = (f"<a href=\"https://x.com/{handle}\">@{handle}</a> ✅ "
                    f"{soc['tw']['tweets']} posts · {soc['tw']['followers']} followers")
-    else:
+    elif handle:
         tw_line = f"<a href=\"https://x.com/{handle}\">@{handle}</a> ⚠️ not verified"
+    else:
+        tw_line = "none"
 
     if soc["website"]:
         web_line = f"<a href=\"{html.escape(soc['website'])}\">{html.escape(host_of(soc['website']))}</a> ✅"
