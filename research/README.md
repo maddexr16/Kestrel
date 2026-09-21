@@ -4,7 +4,7 @@ Context for anyone picking this up. Written 2026-09-21 from a first read of the 
 
 ## What is in `research/winners/`
 - `result.json` (75 MB): Telegram Desktop JSON export of the public channel **DERAVERT GAMBLES**.
-- `photos/` (4,196 images): screenshots posted in the channel. `result.json` refers to them by relative path (`photos/...`), so keep the two together.
+- The channel's photos were removed to save space. `result.json` still has a `photo` path on some messages, but the images are not in the repo (they are not needed for the analysis).
 
 ## What the export contains
 - 10,636 messages, 2025-07-31 to 2026-09-21.
