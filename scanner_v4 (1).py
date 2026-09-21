@@ -38,7 +38,7 @@ CHECK_EVERY = 10           # seconds between checks
 # ---- Early / 5-minute filters ----
 # These are what actually make the bot "early" -- they look at the last 5
 # minutes of trading instead of waiting for an hour of history to build up.
-MIN_5M_VOLUME = 2000       # minimum $ volume in the last 5 minutes
+MIN_5M_VOLUME = 15000       # minimum $ volume in the last 5 minutes
 MIN_5M_BUYS = 15           # minimum buys in the last 5 minutes
 
 # ---- Narrative filter (needs ANTHROPIC_API_KEY) ----
