@@ -1,4 +1,5 @@
 import html
+import json
 import os
 import re
 import time
@@ -9,10 +10,17 @@ import requests
 # ====== EDIT THESE ======
 # Best practice: set these as environment variables instead of typing them here.
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-CHAT_ID = os.environ.get("CHAT_ID", "")
+CHAT_ID = os.environ.get("CHAT_ID", "REDACTED_CHAT_ID")
 # Optional: X (Twitter) API bearer token. Without it the bot can only check
-# that the Twitter link is a real profile link, not what the account looks like.
+# that the Twitter link is a real profile link, not what the account looks like,
+# and the narrative check below won't have real tweet text to read.
 X_BEARER_TOKEN = os.environ.get("X_BEARER_TOKEN", "")
+# Required for narrative scoring: your own Anthropic API key from
+# console.anthropic.com. Without it, narrative scoring is skipped entirely
+# (tokens pass through without a narrative check, they're never rejected for
+# lacking one) so the bot still runs, just without that filter.
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-4-5-20251001")
 # ========================
 
 # ---- Market filters ----
@@ -20,12 +28,23 @@ MIN_LIQUIDITY = 10000      # minimum $ liquidity
 MIN_MCAP = 20000           # minimum market cap in $
 MAX_MCAP = 180000          # maximum market cap in $
 MIN_HOUR_VOLUME = 10000    # minimum $ volume in the last hour
-MIN_HOUR_BUYS = 50         # minimum buys in the last hour
-MIN_VOL_TO_MCAP = 0.10     # 1h volume must be at least 10% of market cap
+MIN_HOUR_BUYS = 20         # minimum buys in the last hour (lowered from 50 -- a
+                           # token caught early won't have accumulated 50 buys yet)
 MAX_VOL_TO_MCAP = 8        # 1h volume above 8x market cap looks like wash trading
-MAX_AGE_MINUTES = 180      # only tokens newer than this
+MAX_AGE_MINUTES = 60       # lowered from 180 -- being early is the point
 MAX_TOP10_PERCENT = 50     # reject if top 10 holders own more than this %
 CHECK_EVERY = 10           # seconds between checks
+
+# ---- Early / 5-minute filters ----
+# These are what actually make the bot "early" -- they look at the last 5
+# minutes of trading instead of waiting for an hour of history to build up.
+MIN_5M_VOLUME = 2000       # minimum $ volume in the last 5 minutes
+MIN_5M_BUYS = 15           # minimum buys in the last 5 minutes
+
+# ---- Narrative filter (needs ANTHROPIC_API_KEY) ----
+NARRATIVE_MIN_SCORE = 60   # 0-100; Claude's score for how attention-grabbing
+                           # the coin's name/description/tweets actually are
+NARRATIVE_MAX_TWEETS = 5   # how many recent tweets to read, if the X API is set
 
 # ---- Social / legitimacy filters ----
 REQUIRE_WEBSITE = False    # True = reject tokens with no website
@@ -268,7 +287,92 @@ def check_twitter(handle):
     for phrase in SCAM_PHRASES:
         if phrase in bio:
             return False, f"Twitter bio says '{phrase}'"
-    return True, {"tweets": tweets, "followers": m.get("followers_count", 0)}
+    return True, {
+        "id": d.get("id"),
+        "bio": d.get("description") or "",
+        "tweets": tweets,
+        "followers": m.get("followers_count", 0),
+    }
+
+
+def fetch_recent_tweets(user_id, limit=NARRATIVE_MAX_TWEETS):
+    """Returns a list of recent tweet texts for narrative scoring, or [] if
+    unavailable. Best-effort -- never blocks a token on its own."""
+    if not X_BEARER_TOKEN or not user_id:
+        return []
+    try:
+        r = requests.get(
+            f"https://api.twitter.com/2/users/{user_id}/tweets",
+            params={"max_results": max(5, limit), "exclude": "retweets,replies"},
+            headers={"Authorization": f"Bearer {X_BEARER_TOKEN}"},
+            timeout=10,
+        )
+        if r.status_code != 200:
+            return []
+        return [t.get("text", "") for t in (r.json().get("data") or [])][:limit]
+    except Exception:
+        return []
+
+
+def narrative_check(name, symbol, desc, tweets):
+    """Asks Claude to score how attention-grabbing the coin's story is, based
+    on its name/symbol/description and recent tweets (if any).
+    Returns (True, info) / (False, reason) / (None, reason) -- None means the
+    check couldn't run (no key, API error), and tokens are NOT rejected for
+    that; they just skip the narrative filter rather than being blocked by it.
+    This is a text-quality/attention heuristic, not investment advice, and it
+    can't predict whether a coin's price will actually move."""
+    if not ANTHROPIC_API_KEY:
+        return None, "no Anthropic API key set"
+
+    tweet_block = "\n".join(f"- {t}" for t in tweets) if tweets else "(no recent tweets available)"
+    prompt = f"""You are screening Solana memecoins for a trading bot. Judge ONLY how
+attention-grabbing / shareable the coin's story is -- strong meme potential,
+a clear tech angle, or a timely cultural reference -- based purely on the
+text below. This is a marketing/virality judgment, not investment advice,
+and you are not assessing legitimacy or safety (that's handled elsewhere).
+
+Name: {name}
+Symbol: {symbol}
+Description: {desc or "(none provided)"}
+Recent tweets from its account:
+{tweet_block}
+
+Reply with ONLY a JSON object, no other text:
+{{"score": <0-100 integer>, "reasoning": "<one short sentence>"}}"""
+
+    try:
+        r = requests.post(
+            "https://api.anthropic.com/v1/messages",
+            headers={
+                "x-api-key": ANTHROPIC_API_KEY,
+                "anthropic-version": "2023-06-01",
+                "content-type": "application/json",
+            },
+            json={
+                "model": ANTHROPIC_MODEL,
+                "max_tokens": 200,
+                "messages": [{"role": "user", "content": prompt}],
+            },
+            timeout=20,
+        )
+    except Exception:
+        return None, "Anthropic API error"
+    if r.status_code != 200:
+        return None, f"Anthropic API {r.status_code}"
+
+    try:
+        raw = r.json()["content"][0]["text"].strip()
+        raw = re.sub(r"^```json|```$", "", raw.strip(), flags=re.M).strip()
+        d = json.loads(raw)
+        score = int(d["score"])
+        reasoning = str(d.get("reasoning", ""))[:200]
+    except Exception:
+        return None, "couldn't parse narrative response"
+
+    if score < NARRATIVE_MIN_SCORE:
+        return False, f"narrative score {score}/100 ({reasoning})"
+    return True, {"score": score, "reasoning": reasoning}
 
 
 def is_copycat(mint, name, created):
@@ -372,6 +476,9 @@ def make_card(mint, profile):
     hour_volume = (p.get("volume") or {}).get("h1", 0)
     buys = p["txns"]["h1"]["buys"]
     sells = p["txns"]["h1"]["sells"]
+    vol_5m = (p.get("volume") or {}).get("m5", 0)
+    buys_5m = (p.get("txns") or {}).get("m5", {}).get("buys", 0)
+    sells_5m = (p.get("txns") or {}).get("m5", {}).get("sells", 0)
     created = p.get("pairCreatedAt")
 
     # Quick market filters first (they cost nothing)
@@ -384,10 +491,18 @@ def make_card(mint, profile):
         return None
     if hour_volume < MIN_HOUR_VOLUME:
         return None
+    if hour_volume <= mcap:  # 1h volume must exceed market cap, even if only by $1
+        return None
     ratio = hour_volume / mcap
-    if not (MIN_VOL_TO_MCAP <= ratio <= MAX_VOL_TO_MCAP):
+    if ratio > MAX_VOL_TO_MCAP:
         return None
     if buys < MIN_HOUR_BUYS or buys <= sells:
+        return None
+    # 5-minute filters -- this is what actually makes the bot "early": it
+    # reacts to what's happening right now instead of waiting on 1h totals.
+    if vol_5m < MIN_5M_VOLUME:
+        return None
+    if buys_5m < MIN_5M_BUYS or buys_5m <= sells_5m:
         return None
 
     name = p["baseToken"]["name"]
@@ -415,6 +530,18 @@ def make_card(mint, profile):
     if passed is None:
         print(f"Skipped {symbol} for now: {info}")
         return None
+
+    # Narrative check last -- it's the only step that costs real money per
+    # call, so it only runs on tokens that already passed everything else.
+    tweets = fetch_recent_tweets((soc["tw"] or {}).get("id")) if soc["tw"] else []
+    n_ok, narrative = narrative_check(name, symbol, soc["desc"], tweets)
+    if n_ok is False:
+        rejected.add(mint)
+        print(f"Rejected {symbol}: {narrative}")
+        return None
+    if n_ok is None:
+        print(f"Narrative check skipped for {symbol}: {narrative}")
+        narrative = None
 
     price = float(p.get("priceUsd") or 0)
     change = (p.get("priceChange") or {}).get("h1", 0)
@@ -457,6 +584,12 @@ def make_card(mint, profile):
     )
     trade_row = f"\n{trade_links}" if trade_links else ""
 
+    if narrative:
+        narrative_block = (f"\n<b>Narrative</b>\n"
+                            f"└ {narrative['score']}/100 — {html.escape(narrative['reasoning'])}\n")
+    else:
+        narrative_block = "\n<i>Narrative score unavailable (no Anthropic API key set)</i>\n"
+
     text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
 └ Scanner | {fmt_age(age_min)} old{desc_block}
 
@@ -466,9 +599,10 @@ def make_card(mint, profile):
 ├ Vol    <code>${(p.get('volume') or {}).get('h24', 0):,.0f}</code>
 ├ LP     <code>${liquidity:,.0f}</code>
 ├ Sup    <code>{fmt_num(supply)}</code>
+├ 5M     <code>${vol_5m:,.0f}</code>  🅑{buys_5m} 🅢{sells_5m}
 ├ 1H     {change}%  🅑{buys} 🅢{sells}
 └ High   <code>${high:,.6g}</code> ({off_high:.0f}% off, since bot started watching)
-
+{narrative_block}
 <b>Socials</b>
 ├ X   {tw_line}
 └ Web {web_line}

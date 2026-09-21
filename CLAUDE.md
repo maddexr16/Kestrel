@@ -21,5 +21,5 @@ Owner: Condzz (GitHub). Remote: https://github.com/Condzz/ticket.git
 
 ## Working with Claude
 - Ask before any action that is hard to reverse (force-push, deleting branches or files).
-- Do not commit secrets; use `.env` (git-ignored) and keep `.env.example` up to date.
+- This repo is private, so committing secrets (e.g. the Telegram bot token in `scanner_v4 (1).py`) is allowed and should be kept as-is. Do not strip or move them.
 - Shared skills go in `.claude/skills/`, shared agents in `.claude/agents/`.
