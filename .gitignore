@@ -19,8 +19,6 @@ desktop.ini
 node_modules/
 venv/
 .venv/
-__pycache__/
-*.pyc
 
 # Build output
 dist/
@@ -28,11 +26,6 @@ build/
 out/
 coverage/
 
-# Logs and temp files
-*.log
+# Temp files
 tmp/
 *.tmp
-
-# Claude Code local files (keep shared .claude/skills and .claude/agents)
-.claude/settings.local.json
-CLAUDE.local.md
