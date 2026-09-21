@@ -1,0 +1,516 @@
+import html
+import os
+import re
+import time
+from urllib.parse import urlparse
+
+import requests
+
+# ====== EDIT THESE ======
+# Best practice: set these as environment variables instead of typing them here.
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
+CHAT_ID = os.environ.get("CHAT_ID", "")
+# Optional: X (Twitter) API bearer token. Without it the bot can only check
+# that the Twitter link is a real profile link, not what the account looks like.
+X_BEARER_TOKEN = os.environ.get("X_BEARER_TOKEN", "")
+# ========================
+
+# ---- Market filters ----
+MIN_LIQUIDITY = 10000      # minimum $ liquidity
+MIN_MCAP = 20000           # minimum market cap in $
+MAX_MCAP = 180000          # maximum market cap in $
+MIN_HOUR_VOLUME = 10000    # minimum $ volume in the last hour
+MIN_HOUR_BUYS = 50         # minimum buys in the last hour
+MIN_VOL_TO_MCAP = 0.10     # 1h volume must be at least 10% of market cap
+MAX_VOL_TO_MCAP = 8        # 1h volume above 8x market cap looks like wash trading
+MAX_AGE_MINUTES = 180      # only tokens newer than this
+MAX_TOP10_PERCENT = 50     # reject if top 10 holders own more than this %
+CHECK_EVERY = 10           # seconds between checks
+
+# ---- Social / legitimacy filters ----
+REQUIRE_WEBSITE = False    # True = reject tokens with no website
+MAX_SOFT_FLAGS = 2         # reject if a token collects more than this many warnings
+MIN_TWEETS = 3             # (X API only) account must have at least this many posts
+
+# ---- Quick-link row ----
+# Telegram-bot deep links (GMGN/Axiom/BullX/Maestro/Trojan/Banana/Sigma/Covert/
+# Blocksmith etc.) need YOUR OWN referral start-payload to be worth including,
+# so they're left blank here on purpose rather than pointing at someone else's
+# default bot. Fill in the ones you use, e.g.:
+#   "Trojan": "https://t.me/paris_trojanbot?start=r-YOURCODE-{mint}"
+# Leave a value blank ("") to skip that button.
+TRADE_BOT_LINKS = {
+    "Trojan": "",
+    "BullX": "",
+    "Maestro": "",
+    "Banana": "",
+    "Axiom": "",
+}
+
+UA = {"User-Agent": "Mozilla/5.0 (compatible; ScannerBot/1.0)"}
+TWITTER_HOSTS = {"twitter.com", "x.com", "mobile.twitter.com"}
+NON_SITE_HOSTS = {
+    "t.me", "telegram.me", "discord.gg", "discord.com", "pump.fun",
+    "dexscreener.com", "solscan.io", "github.com", "youtube.com",
+    "tiktok.com", "instagram.com", "facebook.com", "reddit.com",
+} | TWITTER_HOSTS
+RESERVED_HANDLES = {"i", "home", "search", "intent", "share", "hashtag", "explore", "settings"}
+SCAM_PHRASES = [
+    "guaranteed profit", "guaranteed returns", "guaranteed 100x", "double your",
+    "send sol", "seed phrase", "private key", "connect wallet to claim",
+    "claim your airdrop", "presale", "next 100x", "next 1000x",
+]
+PLACEHOLDER_PHRASES = [
+    "lorem ipsum", "domain for sale", "buy this domain", "domain is parked", "parked free",
+]
+
+seen = set()        # tokens already sent to you
+rejected = set()    # tokens that failed a check (not rechecked)
+attempts = {}       # temporary failures per token (rejected after 3)
+handle_owner = {}   # twitter handle -> token that used it first
+site_owner = {}     # website host -> token that used it first
+high_since_seen = {}  # mint -> highest USD price this bot has personally observed
+
+
+def send(text, photo_url=None):
+    """Sends a text card, or a photo with the card as its caption when the
+    token has an image (matches the look of the reference bot)."""
+    if photo_url:
+        r = requests.post(
+            f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto",
+            json={
+                "chat_id": CHAT_ID,
+                "photo": photo_url,
+                "caption": text,
+                "parse_mode": "HTML",
+            },
+            timeout=15,
+        )
+        if r.status_code == 200:
+            return
+        # Bad/broken image URL -> fall back to a plain text card instead of
+        # silently dropping the alert.
+    requests.post(
+        f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+        json={
+            "chat_id": CHAT_ID,
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        },
+        timeout=10,
+    )
+
+
+# ---------------------------------------------------------------- security
+def security_check(mint):
+    """Ask RugCheck about the token.
+    Returns (True, info) if it passes, (False, reason) if it fails,
+    or (None, reason) if the check could not run."""
+    try:
+        r = requests.get(
+            f"https://api.rugcheck.xyz/v1/tokens/{mint}/report", timeout=15
+        )
+        if r.status_code != 200:
+            return None, "RugCheck unavailable"
+        d = r.json()
+    except Exception:
+        return None, "RugCheck error"
+
+    if d.get("mintAuthority"):
+        return False, "mint authority not revoked"
+    if d.get("freezeAuthority"):
+        return False, "freeze authority not revoked"
+
+    warnings = 0
+    for risk in d.get("risks") or []:
+        level = risk.get("level")
+        if level == "danger":
+            return False, "RugCheck danger: " + str(risk.get("name"))
+        if level == "warn":
+            warnings += 1
+
+    holders = d.get("topHolders") or []
+    top10 = sum(h.get("pct", 0) for h in holders[:10])
+    if top10 > MAX_TOP10_PERCENT:
+        return False, f"top 10 holders own {top10:.0f}%"
+
+    return True, {"top10": top10, "warnings": warnings}
+
+
+def dex_paid_check(mint):
+    """True/False/None (unknown) — checks DexScreener's own order history for
+    an approved paid listing/ad, rather than guessing from unrelated fields."""
+    try:
+        r = requests.get(
+            f"https://api.dexscreener.com/orders/v1/solana/{mint}", timeout=10
+        )
+        if r.status_code != 200:
+            return None
+        orders = r.json()
+    except Exception:
+        return None
+    if not isinstance(orders, list):
+        return None
+    return any(o.get("status") == "approved" for o in orders)
+
+
+# ------------------------------------------------------------------ socials
+def host_of(url):
+    host = urlparse(url if "://" in url else "https://" + url).netloc.lower()
+    return re.sub(r"^www\.", "", host)
+
+
+def parse_handle(url):
+    """Return the handle if url is a direct Twitter/X profile link, else None."""
+    u = urlparse(url if "://" in url else "https://" + url)
+    if host_of(url) not in TWITTER_HOSTS:
+        return None
+    parts = [x for x in u.path.split("/") if x]
+    if len(parts) != 1:  # rejects /status/, /i/communities/, empty paths
+        return None
+    handle = parts[0]
+    if not re.fullmatch(r"[A-Za-z0-9_]{1,15}", handle) or handle.lower() in RESERVED_HANDLES:
+        return None
+    return handle
+
+
+def parse_links(p, profile):
+    """Returns (website, twitter_handle, problem)."""
+    candidates = []
+    info = p.get("info") or {}
+    for w in info.get("websites") or []:
+        candidates.append(("website", w.get("url")))
+    for s in info.get("socials") or []:
+        candidates.append((s.get("type") or "", s.get("url")))
+    for l in (profile or {}).get("links") or []:
+        candidates.append(((l.get("type") or l.get("label") or "").lower(), l.get("url")))
+
+    website = None
+    handle = None
+    saw_twitter_link = False
+    for kind, url in candidates:
+        if not url:
+            continue
+        host = host_of(url)
+        if kind == "twitter" or host in TWITTER_HOSTS:
+            saw_twitter_link = True
+            handle = handle or parse_handle(url)
+        elif kind == "website" and host not in NON_SITE_HOSTS and website is None:
+            website = url
+
+    if handle:
+        return website, handle, None
+    if saw_twitter_link:
+        return website, None, "Twitter link is a post/community, not a direct account link"
+    return website, None, "no Twitter account link"
+
+
+def check_website(url, handle):
+    """(True, info) / (False, reason) / (None, reason if temporary)."""
+    try:
+        r = requests.get(url, headers=UA, timeout=10)
+    except Exception:
+        return None, "website did not load"
+    if r.status_code >= 500:
+        return None, f"website error {r.status_code}"
+    if r.status_code >= 400:
+        return False, f"website returned {r.status_code}"
+    if "html" not in r.headers.get("content-type", "").lower():
+        return False, "website is not a web page"
+
+    page = r.text[:300000].lower()
+    for phrase in PLACEHOLDER_PHRASES:
+        if phrase in page:
+            return False, "placeholder website"
+    for phrase in SCAM_PHRASES:
+        if phrase in page:
+            return False, f"website says '{phrase}'"
+
+    visible = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", page, flags=re.S)
+    visible = re.sub(r"<[^>]+>", " ", visible)
+    visible = re.sub(r"\s+", " ", visible).strip()
+    h = handle.lower()
+    return True, {
+        "links_back": f"twitter.com/{h}" in page or f"x.com/{h}" in page,
+        "thin": len(visible) < 150,  # often just a JS-rendered site, so only a warning
+    }
+
+
+def check_twitter(handle):
+    """Uses the X API if a key is set. (True, info) / (False, reason) / (None, reason)."""
+    if not X_BEARER_TOKEN:
+        return None, "no X API key"
+    try:
+        r = requests.get(
+            f"https://api.twitter.com/2/users/by/username/{handle}",
+            params={"user.fields": "created_at,description,public_metrics,profile_image_url,protected"},
+            headers={"Authorization": f"Bearer {X_BEARER_TOKEN}"},
+            timeout=10,
+        )
+    except Exception:
+        return None, "X API error"
+    if r.status_code != 200:
+        return None, f"X API {r.status_code}"
+
+    d = r.json().get("data")
+    if not d:
+        return False, "Twitter account not found or suspended"
+    if d.get("protected"):
+        return False, "Twitter account is protected"
+    m = d.get("public_metrics") or {}
+    tweets = m.get("tweet_count", 0)
+    if tweets < MIN_TWEETS:
+        return False, f"Twitter account has only {tweets} posts"
+    if "default_profile_images" in (d.get("profile_image_url") or ""):
+        return False, "Twitter account has no profile picture"
+    bio = (d.get("description") or "").lower()
+    for phrase in SCAM_PHRASES:
+        if phrase in bio:
+            return False, f"Twitter bio says '{phrase}'"
+    return True, {"tweets": tweets, "followers": m.get("followers_count", 0)}
+
+
+def is_copycat(mint, name, created):
+    """True if an older Solana token with the same name and real liquidity exists."""
+    try:
+        data = requests.get(
+            "https://api.dexscreener.com/latest/dex/search",
+            params={"q": name},
+            timeout=10,
+        ).json()
+    except Exception:
+        return False
+    for o in data.get("pairs") or []:
+        if o.get("chainId") != "solana" or o["baseToken"]["address"] == mint:
+            continue
+        if o["baseToken"]["name"].strip().lower() != name.strip().lower():
+            continue
+        older = (o.get("pairCreatedAt") or 0) < created
+        liq = (o.get("liquidity") or {}).get("usd", 0)
+        if older and liq >= 5000:
+            return True
+    return False
+
+
+def social_check(mint, name, p, profile, created):
+    """(True, info) / (False, reason) / (None, reason if temporary)."""
+    website, handle, problem = parse_links(p, profile)
+    if not handle:
+        return False, problem
+
+    if handle_owner.setdefault(handle.lower(), mint) != mint:
+        return False, f"@{handle} already used by another token"
+    if website and site_owner.setdefault(host_of(website), mint) != mint:
+        return False, "website already used by another token"
+    if is_copycat(mint, name, created):
+        return False, "copy of an older token with the same name"
+
+    flags = []
+    if website:
+        ok, res = check_website(website, handle)
+        if ok is not True:
+            return ok, res
+        if not res["links_back"]:
+            flags.append("website doesn't link to the Twitter account")
+        if res["thin"]:
+            flags.append("website text couldn't be read")
+    elif REQUIRE_WEBSITE:
+        return False, "no website"
+    else:
+        flags.append("no website")
+
+    ok, tw = check_twitter(handle)
+    if ok is False:
+        return False, tw
+    if ok is None:
+        flags.append(f"Twitter account not verified ({tw})")
+        tw = None
+
+    desc = ((profile or {}).get("description") or "").strip()
+    if not desc:
+        flags.append("no project description")
+
+    if len(flags) > MAX_SOFT_FLAGS:
+        return False, "too many warnings: " + "; ".join(flags)
+
+    return True, {"website": website, "handle": handle, "tw": tw, "flags": flags, "desc": desc}
+
+
+# ---------------------------------------------------------------------- fmt
+def fmt_age(minutes):
+    if minutes < 60:
+        return f"{minutes:.0f}m"
+    if minutes < 1440:
+        return f"{minutes / 60:.0f}h"
+    return f"{minutes / 1440:.0f}d"
+
+
+def fmt_num(n):
+    """Compact number formatting, e.g. 986_500_000 -> '986.5M'."""
+    n = float(n)
+    for div, suf in ((1_000_000_000, "B"), (1_000_000, "M"), (1_000, "K")):
+        if abs(n) >= div:
+            return f"{n / div:.1f}{suf}"
+    return f"{n:.0f}"
+
+
+# ---------------------------------------------------------------------- card
+def make_card(mint, profile):
+    """Returns (text, image_url) if the token passes every filter, else None."""
+    data = requests.get(
+        f"https://api.dexscreener.com/latest/dex/tokens/{mint}", timeout=10
+    ).json()
+    pairs = [x for x in (data.get("pairs") or []) if x.get("chainId") == "solana"]
+    if not pairs:
+        return None
+
+    # Use the pair with the most liquidity
+    p = max(pairs, key=lambda x: (x.get("liquidity") or {}).get("usd", 0))
+    liquidity = (p.get("liquidity") or {}).get("usd", 0)
+    mcap = p.get("marketCap") or 0
+    hour_volume = (p.get("volume") or {}).get("h1", 0)
+    buys = p["txns"]["h1"]["buys"]
+    sells = p["txns"]["h1"]["sells"]
+    created = p.get("pairCreatedAt")
+
+    # Quick market filters first (they cost nothing)
+    if not created:
+        return None
+    age_min = (time.time() * 1000 - created) / 60000
+    if age_min > MAX_AGE_MINUTES:
+        return None
+    if liquidity < MIN_LIQUIDITY or not (MIN_MCAP <= mcap <= MAX_MCAP):
+        return None
+    if hour_volume < MIN_HOUR_VOLUME:
+        return None
+    ratio = hour_volume / mcap
+    if not (MIN_VOL_TO_MCAP <= ratio <= MAX_VOL_TO_MCAP):
+        return None
+    if buys < MIN_HOUR_BUYS or buys <= sells:
+        return None
+
+    name = p["baseToken"]["name"]
+    symbol = p["baseToken"]["symbol"]
+
+    # Socials next (needs a direct Twitter link, checks the site and the account)
+    ok, soc = social_check(mint, name, p, profile, created)
+    if ok is False:
+        rejected.add(mint)
+        print(f"Rejected {symbol}: {soc}")
+        return None
+    if ok is None:
+        attempts[mint] = attempts.get(mint, 0) + 1
+        if attempts[mint] >= 3:
+            rejected.add(mint)
+        print(f"Skipped {symbol} for now: {soc}")
+        return None
+
+    # Security check last, only for tokens that passed everything above
+    passed, info = security_check(mint)
+    if passed is False:
+        rejected.add(mint)
+        print(f"Rejected {symbol}: {info}")
+        return None
+    if passed is None:
+        print(f"Skipped {symbol} for now: {info}")
+        return None
+
+    price = float(p.get("priceUsd") or 0)
+    change = (p.get("priceChange") or {}).get("h1", 0)
+    handle = soc["handle"]
+
+    # "High since first seen" -- the highest price this bot has personally
+    # observed for this token. Not a true all-time-high (free APIs don't
+    # expose that history), so it's labeled honestly instead of copying the
+    # reference bot's "ATH" label.
+    prior_high = high_since_seen.get(mint, price)
+    high = max(prior_high, price)
+    high_since_seen[mint] = high
+    off_high = ((price - high) / high * 100) if high else 0
+
+    supply = (mcap / price) if price else 0
+
+    if soc["tw"]:
+        tw_line = (f"<a href=\"https://x.com/{handle}\">@{handle}</a> ✅ "
+                   f"{soc['tw']['tweets']} posts · {soc['tw']['followers']} followers")
+    else:
+        tw_line = f"<a href=\"https://x.com/{handle}\">@{handle}</a> ⚠️ not verified"
+
+    if soc["website"]:
+        web_line = f"<a href=\"{html.escape(soc['website'])}\">{html.escape(host_of(soc['website']))}</a> ✅"
+    else:
+        web_line = "none ⚠️"
+
+    desc = html.escape(soc["desc"][:140]) if soc["desc"] else ""
+    desc_block = f"\n<i>{desc}</i>" if desc else ""
+    flags_block = ""
+    if soc["flags"]:
+        flags_block = "\n<b>Flags</b>\n" + "\n".join("⚠️ " + html.escape(f) for f in soc["flags"])
+
+    paid = dex_paid_check(mint)
+    dex_paid = "✅" if paid is True else ("❌" if paid is False else "❓ unknown")
+
+    trade_links = " · ".join(
+        f'<a href="{url.format(mint=mint)}">{label}</a>'
+        for label, url in TRADE_BOT_LINKS.items() if url
+    )
+    trade_row = f"\n{trade_links}" if trade_links else ""
+
+    text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
+└ Scanner | {fmt_age(age_min)} old{desc_block}
+
+<b>Stats</b>
+├ USD    <code>${p.get('priceUsd', '?')}</code> ({change}%)
+├ MC     <code>${mcap:,.0f}</code>
+├ Vol    <code>${(p.get('volume') or {}).get('h24', 0):,.0f}</code>
+├ LP     <code>${liquidity:,.0f}</code>
+├ Sup    <code>{fmt_num(supply)}</code>
+├ 1H     {change}%  🅑{buys} 🅢{sells}
+└ High   <code>${high:,.6g}</code> ({off_high:.0f}% off, since bot started watching)
+
+<b>Socials</b>
+├ X   {tw_line}
+└ Web {web_line}
+{flags_block}
+<b>Security</b> <i>(free sources only — see note below)</i>
+├ Top 10        <code>{info['top10']:.0f}%</code>
+├ Mint/Freeze   revoked ✅
+├ RugCheck warn <code>{info['warnings']}</code>
+└ DEX Paid      {dex_paid}
+
+<a href="{p['url']}">DexScreener</a> • <a href="https://solscan.io/token/{mint}">Solscan</a> • <a href="https://rugcheck.xyz/tokens/{mint}">RugCheck</a> • <a href="https://gmgn.ai/sol/token/{mint}">GMGN</a> • <a href="https://birdeye.so/token/{mint}?chain=solana">Birdeye</a>{trade_row}
+<code>{mint}</code>
+
+<i>No Fresh/Bundler/Sniper/Insider/Dev-holdings data — not available from free APIs. Verify manually before buying.</i>"""
+
+    image_url = ((p.get("info") or {}).get("imageUrl")
+                 or (profile or {}).get("icon"))
+    return text, image_url
+
+
+def main():
+    send("Scanner v4 started ✅")
+    print("Running... press Ctrl+C to stop.")
+    while True:
+        try:
+            profiles = requests.get(
+                "https://api.dexscreener.com/token-profiles/latest/v1", timeout=10
+            ).json()
+            for t in profiles:
+                mint = t["tokenAddress"]
+                if t["chainId"] != "solana" or mint in seen or mint in rejected:
+                    continue
+                result = make_card(mint, t)
+                if result:
+                    text, image_url = result
+                    seen.add(mint)
+                    send(text, image_url)
+                    print("Sent:", mint)
+                time.sleep(1)  # stay under rate limits
+        except Exception as e:
+            print("Error (will retry):", e)
+        time.sleep(CHECK_EVERY)
+
+
+main()
