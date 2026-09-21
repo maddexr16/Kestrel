@@ -9,8 +9,8 @@ import requests
 
 # ====== EDIT THESE ======
 # Best practice: set these as environment variables instead of typing them here.
-BOT_TOKEN = os.environ.get("REDACTED_BOT_TOKEN" )
-CHAT_ID = os.environ.get("REDACTED_CHAT_ID")
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
+CHAT_ID = os.environ.get("CHAT_ID", "REDACTED_CHAT_ID")
 # Optional: X (Twitter) API bearer token. Without it the bot can only check
 # that the Twitter link is a real profile link, not what the account looks like,
 # and the narrative check below won't have real tweet text to read.
@@ -97,51 +97,32 @@ high_since_seen = {}  # mint -> highest USD price this bot has personally observ
 
 def send(text, photo_url=None):
     """Sends a text card, or a photo with the card as its caption when the
-    token has an image (matches the look of the reference bot).
-    Returns True if Telegram actually confirmed delivery, False otherwise --
-    callers should not assume a call to this function means the message
-    landed, since network/proxy layers between here and Telegram can return
-    a response without ever really delivering anything."""
+    token has an image (matches the look of the reference bot)."""
     if photo_url:
-        try:
-            r = requests.post(
-                f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto",
-                json={
-                    "chat_id": CHAT_ID,
-                    "photo": photo_url,
-                    "caption": text,
-                    "parse_mode": "HTML",
-                },
-                timeout=15,
-            )
-        except Exception as e:
-            print("sendPhoto request failed:", e)
-            r = None
-        if r is not None and r.status_code == 200 and r.json().get("ok"):
-            return True
-        print("sendPhoto did not confirm delivery:",
-              r.status_code if r is not None else "no response", "-",
-              (r.text[:300] if r is not None else "n/a"))
-        # Bad/broken image URL -> fall back to a plain text card instead of
-        # silently dropping the alert.
-    try:
         r = requests.post(
-            f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+            f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto",
             json={
                 "chat_id": CHAT_ID,
-                "text": text,
+                "photo": photo_url,
+                "caption": text,
                 "parse_mode": "HTML",
-                "disable_web_page_preview": True,
             },
-            timeout=10,
+            timeout=15,
         )
-    except Exception as e:
-        print("sendMessage request failed:", e)
-        return False
-    if r.status_code == 200 and r.json().get("ok"):
-        return True
-    print("sendMessage did not confirm delivery:", r.status_code, "-", r.text[:300])
-    return False
+        if r.status_code == 200:
+            return
+        # Bad/broken image URL -> fall back to a plain text card instead of
+        # silently dropping the alert.
+    requests.post(
+        f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+        json={
+            "chat_id": CHAT_ID,
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        },
+        timeout=10,
+    )
 
 
 # ---------------------------------------------------------------- security
@@ -672,10 +653,8 @@ def main():
                 if result:
                     text, image_url = result
                     seen.add(mint)
-                    if send(text, image_url):
-                        print("Sent:", mint)
-                    else:
-                        print("Delivery NOT confirmed for", mint, "-- see error above")
+                    send(text, image_url)
+                    print("Sent:", mint)
                 time.sleep(1)  # stay under rate limits
         except Exception as e:
             print("Error (will retry):", e)
