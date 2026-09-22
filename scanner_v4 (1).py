@@ -35,6 +35,14 @@ MAX_AGE_MINUTES = 60       # lowered from 180 -- being early is the point
 MAX_TOP10_PERCENT = 50     # reject if top 10 holders own more than this %
 CHECK_EVERY = 10           # seconds between checks
 
+# ---- Uptime alerts ----
+# A "still running" ping every HEARTBEAT_MINUTES (0 disables it), plus a
+# start message that flags how long the bot was down for, and a best-effort
+# stop message on a clean shutdown (Ctrl+C). The gap detection survives
+# crashes/reboots/sleep because it's based on a timestamp file, not memory.
+HEARTBEAT_MINUTES = 60
+HEARTBEAT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heartbeat.json")
+
 # ---- Early / 5-minute filters ----
 # These are what actually make the bot "early" -- they look at the last 5
 # minutes of trading instead of waiting for an hour of history to build up.
@@ -490,6 +498,43 @@ def fmt_num(n):
     return f"{n:.0f}"
 
 
+def fmt_duration(seconds):
+    seconds = int(seconds)
+    if seconds < 60:
+        return f"{seconds}s"
+    minutes, seconds = divmod(seconds, 60)
+    if minutes < 60:
+        return f"{minutes}m"
+    hours, minutes = divmod(minutes, 60)
+    if hours < 24:
+        return f"{hours}h {minutes}m" if minutes else f"{hours}h"
+    days, hours = divmod(hours, 24)
+    return f"{days}d {hours}h" if hours else f"{days}d"
+
+
+# -------------------------------------------------------------------- uptime
+def read_last_heartbeat():
+    """Epoch seconds of the last time this process (this run or an earlier
+    one) confirmed it was alive, or None if there's no record yet."""
+    try:
+        with open(HEARTBEAT_FILE, "r", encoding="utf-8") as f:
+            return json.load(f).get("last_seen")
+    except Exception:
+        return None
+
+
+def write_heartbeat():
+    """Cheap local write (no network) so a restart can tell how long the
+    bot was actually down for, even after a crash, a reboot, or the PC
+    sleeping -- none of which give the process a chance to log anything
+    on its own."""
+    try:
+        with open(HEARTBEAT_FILE, "w", encoding="utf-8") as f:
+            json.dump({"last_seen": time.time()}, f)
+    except Exception:
+        pass
+
+
 # ---------------------------------------------------------------------- card
 def make_card(mint, profile):
     """Returns (text, image_url) if the token passes every filter, else None."""
@@ -657,30 +702,48 @@ def make_card(mint, profile):
 
 
 def main():
-    if not send("Scanner v4 started ✅"):
+    start_time = time.time()
+    last_seen = read_last_heartbeat()
+    start_msg = "Scanner v4 started ✅"
+    if last_seen and (start_time - last_seen) > CHECK_EVERY * 3:
+        start_msg += f"\n(was down ~{fmt_duration(start_time - last_seen)})"
+    if not send(start_msg):
         print("Startup message NOT confirmed delivered -- check BOT_TOKEN/CHAT_ID")
+    write_heartbeat()
+    last_heartbeat_sent = start_time
     print("Running... press Ctrl+C to stop.")
-    while True:
-        try:
-            profiles = requests.get(
-                "https://api.dexscreener.com/token-profiles/latest/v1", timeout=10
-            ).json()
-            for t in profiles:
-                mint = t["tokenAddress"]
-                if t["chainId"] != "solana" or mint in seen or mint in rejected:
-                    continue
-                result = make_card(mint, t)
-                if result:
-                    text, image_url = result
-                    seen.add(mint)
-                    if send(text, image_url):
-                        print("Sent:", mint)
-                    else:
-                        print("Delivery NOT confirmed for", mint, "-- see error above")
-                time.sleep(1)  # stay under rate limits
-        except Exception as e:
-            print("Error (will retry):", e)
-        time.sleep(CHECK_EVERY)
+    try:
+        while True:
+            try:
+                profiles = requests.get(
+                    "https://api.dexscreener.com/token-profiles/latest/v1", timeout=10
+                ).json()
+                for t in profiles:
+                    mint = t["tokenAddress"]
+                    if t["chainId"] != "solana" or mint in seen or mint in rejected:
+                        continue
+                    result = make_card(mint, t)
+                    if result:
+                        text, image_url = result
+                        seen.add(mint)
+                        if send(text, image_url):
+                            print("Sent:", mint)
+                        else:
+                            print("Delivery NOT confirmed for", mint, "-- see error above")
+                    time.sleep(1)  # stay under rate limits
+            except Exception as e:
+                print("Error (will retry):", e)
+
+            write_heartbeat()  # cheap local write every loop -- no network call
+            if HEARTBEAT_MINUTES and time.time() - last_heartbeat_sent >= HEARTBEAT_MINUTES * 60:
+                send(f"💓 still running ({fmt_duration(time.time() - start_time)} uptime)")
+                last_heartbeat_sent = time.time()
+            time.sleep(CHECK_EVERY)
+    finally:
+        # Best-effort only: catches Ctrl+C / a clean shutdown, not a crash,
+        # power loss, or the PC sleeping -- those are instead caught by the
+        # "was down ~Xm" message the next time the bot starts, above.
+        send("Scanner v4 stopping ⏹")
 
 
 main()
