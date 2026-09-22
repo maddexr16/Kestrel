@@ -34,6 +34,14 @@ behavior change, a bug fix, a new dataset, a decision. Skip it for pure noise li
 - Commit author: `Condzz <55719626+Condzz@users.noreply.github.com>`.
 
 ## Working with Claude
+- **After running `git pull` (or `git fetch` + merge) in this repo, always summarize
+  in the chat reply what came in since the previous pull — unprompted, don't wait to
+  be asked.** Use `git log ORIG_HEAD..HEAD --oneline` right after the pull to see
+  exactly which commits just landed, then explain them in plain English using
+  [CHANGELOG.md](CHANGELOG.md) for the "why" (its entries cover the same ground in
+  more readable form). If `ORIG_HEAD` isn't available or nothing changed, say so
+  plainly rather than skipping the summary. This applies to every session, everyone's
+  machine, every time — not just when it's asked for.
 - Ask before any action that is hard to reverse (force-push, deleting branches or files).
 - This repo is private, so committing secrets (e.g. the Telegram bot token in `scanner_v4 (1).py`) is allowed and should be kept as-is. Do not strip or move them.
 - Shared skills go in `.claude/skills/`, shared agents in `.claude/agents/`.
