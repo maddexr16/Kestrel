@@ -3,13 +3,27 @@
 Owner: Condzz (GitHub). Remote: https://github.com/Condzz/ticket.git
 
 ## Project overview
-<!-- TODO: one or two sentences on what this project does. -->
+A Solana memecoin scanner (`scanner_v4 (1).py`) that filters new tokens by market
+stats, socials and security checks, and sends alerts to a Telegram group/bot.
+Alongside it, a research effort (`research/`) to eventually tune the scanner's
+filters using data from a Telegram channel export.
+
+**Read [CHANGELOG.md](CHANGELOG.md) first, every session, before doing anything else
+in this repo.** It's the plain-English "what happened and why" log — check it so you
+(and whoever is reading this) know what's already been done, what's in progress, and
+what hasn't been started yet, instead of re-deriving it from git log or asking the
+user to repeat themselves. Update it (a short new dated entry, not a rewrite) whenever
+you land something a person picking this up later would want to know about — a
+behavior change, a bug fix, a new dataset, a decision. Skip it for pure noise like a
+`scanner.log`/`heartbeat.json` refresh with nothing else in the commit.
 
 ## Stack and commands
-<!-- TODO: fill in once the stack is chosen. -->
-- Install:
-- Run:
-- Test:
+- Install: `pip install requests` (only dependency; add `ANTHROPIC_API_KEY` /
+  `X_BEARER_TOKEN` env vars to enable the optional narrative/Twitter checks).
+- Run: `./run_scanner.ps1` (sets `BOT_TOKEN`/`CHAT_ID` and restarts the scanner if
+  it crashes). Needs to be **stopped and restarted** after any code change or
+  `git pull` — Python only reads the file once, at startup.
+- Test: no automated tests yet.
 
 ## Git workflow
 - `main` must always be working. Do not commit directly to `main`.
