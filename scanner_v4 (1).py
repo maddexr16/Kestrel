@@ -56,9 +56,14 @@ MIN_5M_BUYS = 15           # minimum buys in the last 5 minutes
 # coin rejected is the bundle wallets STILL holding a big chunk of supply,
 # i.e. a dump waiting to happen. A bundle that's already spread out is only
 # shown as a warning on the card.
-# The free public RPC works but is slow when rate-limited; set SOLANA_RPC_URL
-# to a free Helius/QuickNode endpoint to make this check much faster.
-SOLANA_RPC_URL = os.environ.get("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com")
+# Uses the owner's free Helius endpoint (repo is private, so the key lives here
+# on purpose, like the bot token). The free public RPC
+# (https://api.mainnet-beta.solana.com) also works but rate-limits so hard the
+# check usually times out. Override with the SOLANA_RPC_URL env var.
+SOLANA_RPC_URL = os.environ.get(
+    "SOLANA_RPC_URL",
+    "https://mainnet.helius-rpc.com/?api-key=REDACTED_HELIUS_KEY")
+PUBLIC_RPC = "api.mainnet-beta.solana.com" in SOLANA_RPC_URL
 BUNDLE_LAUNCH_SLOTS = 2         # "launch" = the first 2 blocks the coin traded in
 BUNDLE_MAX_HELD_PCT = 10        # reject if launch wallets still hold >= this % of supply
 BUNDLE_MAX_BOUGHT_PCT = 30      # reject if launch wallets bought >= this %, even if sold
@@ -289,7 +294,7 @@ def launch_bundle_check(mint, report):
             return None, "bundle check timed out"
         tx = rpc("getTransaction", [s["signature"], {
             "encoding": "jsonParsed", "maxSupportedTransactionVersion": 1}])
-        time.sleep(0.4)  # public RPC 429s after ~10 quick getTransaction calls
+        time.sleep(0.4 if PUBLIC_RPC else 0.05)  # public RPC 429s after ~10 quick calls
         if not tx:
             continue
         meta = tx.get("meta") or {}
@@ -309,7 +314,8 @@ def launch_bundle_check(mint, report):
     bought_pct = sum(bought.values()) / supply * 100
     held = {h["owner"]: h.get("pct", 0) for h in report.get("topHolders") or []}
     held_pct = sum(held.get(o, 0) for o in bought)
-    info = {"wallets": len(bought), "bought_pct": bought_pct, "held_pct": held_pct}
+    info = {"wallets": len(bought), "bought_pct": bought_pct, "held_pct": held_pct,
+            "buyers": {o: v / supply * 100 for o, v in bought.items()}}
 
     if held_pct >= BUNDLE_MAX_HELD_PCT:
         return False, (f"launch bundle: {len(bought)} wallets bought {bought_pct:.0f}% "

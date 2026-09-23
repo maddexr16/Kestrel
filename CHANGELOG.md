@@ -26,6 +26,12 @@ without reading raw git log. Newest entries at the top. See also
   has volume), SHIELD `3i43bRLK…` 143K→397K (since dumped to ~6K), SGO `BTzHfjKZ…`
   80K→200K (liked for real tech, good X account, working site).
 
+- **Bundle check now uses a free Helius RPC endpoint** (key in `scanner_v4 (1).py`,
+  override with `SOLANA_RPC_URL`). On the public RPC every live check had timed out
+  (60s) so alerts went out as "not checked"; with Helius each finishes in ~5-13s.
+  Spot-checked the "still held" numbers against live on-chain balances — they match
+  (e.g. bot said 1.7%, chain said 1.75%).
+
 ## 2026-09-22
 
 - **Fixed a real bug: "Sent" in the log didn't mean Telegram actually got the message.**
