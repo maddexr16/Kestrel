@@ -30,6 +30,15 @@ without reading raw git log. Newest entries at the top. See also
   has volume), SHIELD `3i43bRLK…` 143K→397K (since dumped to ~6K), SGO `BTzHfjKZ…`
   80K→200K (liked for real tech, good X account, working site).
 
+- **Fixed the "was down for X" startup message using a stale timestamp.** Two causes:
+  the running scanner had been up since Sep 21, before the heartbeat code existed,
+  so it never wrote `heartbeat.json` (it restarted at 5:41 PM and now writes it
+  every loop); and `heartbeat.json` was tracked in git, so every pull/branch switch
+  restored an old copy, and both machines shared one timestamp. It's now untracked
+  and gitignored — each machine keeps its own. (Pulling this deletes the file on the
+  other machine once; the bot recreates it, so only that first start skips the
+  "was down" note.)
+
 ## 2026-09-22
 
 - **Fixed a real bug: "Sent" in the log didn't mean Telegram actually got the message.**
