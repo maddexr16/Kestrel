@@ -1,3 +1,4 @@
+import base64
 import html
 import json
 import os
@@ -7,6 +8,11 @@ import time
 from urllib.parse import urlparse
 
 import requests
+
+try:  # optional: only needed for the narrative/tech check
+    import anthropic
+except ImportError:
+    anthropic = None
 
 # Coin names can contain characters the Windows log file can't store (e.g. the
 # fancy "𝕏" in "C𝕏"). Without this, printing one raised an error that made the
@@ -27,7 +33,7 @@ X_BEARER_TOKEN = os.environ.get("X_BEARER_TOKEN", "")
 # (tokens pass through without a narrative check, they're never rejected for
 # lacking one) so the bot still runs, just without that filter.
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-haiku-4-5-20251001")
+ANTHROPIC_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-5")
 # ========================
 
 # ---- Market filters ----
@@ -81,8 +87,15 @@ BUNDLE_MAX_PAGES = 50           # give up past 50k txns (~0.2s per 1k, so ~10s w
 BUNDLE_TIME_BUDGET = 60         # seconds; if it can't finish, flag it, don't reject
 
 # ---- Narrative filter (needs ANTHROPIC_API_KEY) ----
-NARRATIVE_MIN_SCORE = 60   # 0-100; Claude's score for how attention-grabbing
-                           # the coin's name/description/tweets actually are
+# Claude reads the description, website text, every link, the logo, GitHub
+# stats (if linked), and can web-search whether the theme is trending or the
+# product is real. It's tuned on the owner's winners (SGO, HACKA, SHIELD,
+# STOCKED) -- see NARRATIVE_SYSTEM below. Costs roughly $0.10-0.25 per coin on
+# Opus 5; it only runs on coins that already passed every other filter.
+NARRATIVE_MIN_SCORE = 50   # 0-100; reject below this (most junk scores <50)
+NARRATIVE_EFFORT = "medium"  # low | medium | high -- more = deeper but slower/pricier
+NARRATIVE_MAX_SEARCHES = 3   # web searches per coin
+NARRATIVE_SITE_CHARS = 4000  # how much website text Claude gets to read
 NARRATIVE_MAX_TWEETS = 5   # how many recent tweets to read, if the X API is set
 
 # ---- Social / legitimacy filters ----
@@ -128,6 +141,12 @@ PLACEHOLDER_PHRASES = [
 
 seen = set()        # tokens already sent to you
 rejected = set()    # tokens that failed a check (not rechecked)
+# seen/rejected are saved to disk so a restart doesn't re-send (or re-pay to
+# re-check) coins it already handled. Entries expire after a day -- by then a
+# coin is far past MAX_AGE_MINUTES and could never pass again anyway.
+STATE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "scanner_state.json")
+STATE_KEEP_HOURS = 24
+_state_times = {}   # mint -> when it was first added to seen/rejected
 attempts = {}       # temporary failures per token (rejected after 3)
 handle_owner = {}   # twitter handle -> token that used it first
 site_owner = {}     # website host -> token that used it first
@@ -425,9 +444,13 @@ def check_website(url, handle):
     visible = re.sub(r"<[^>]+>", " ", visible)
     visible = re.sub(r"\s+", " ", visible).strip()
     h = (handle or "").lower()
+    # Same text in its original case, for the narrative check to read.
+    text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", r.text[:300000], flags=re.S | re.I)
+    text = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))).strip()
     return True, {
         "links_back": bool(h) and (f"twitter.com/{h}" in page or f"x.com/{h}" in page),
         "thin": len(visible) < 150,  # often just a JS-rendered site, so only a warning
+        "text": text[:NARRATIVE_SITE_CHARS],
     }
 
 
@@ -489,73 +512,212 @@ def fetch_recent_tweets(user_id, limit=NARRATIVE_MAX_TWEETS):
         return []
 
 
-def narrative_check(name, symbol, desc, tweets):
-    """Asks Claude to score how attention-grabbing the coin's story is, based
-    on its name/symbol/description and recent tweets (if any).
-    Returns (True, info) / (False, reason) / (None, reason) -- None means the
-    check couldn't run (no key, API error), and tokens are NOT rejected for
-    that; they just skip the narrative filter rather than being blocked by it.
-    This is a text-quality/attention heuristic, not investment advice, and it
-    can't predict whether a coin's price will actually move."""
+NARRATIVE_SYSTEM = """You screen brand-new Solana memecoins (minutes old) for a Telegram alert bot.
+Your one job: judge whether this coin has a narrative or product that crypto
+traders will actually pile into -- the kind of thing people share, talk about
+on X, and keep buying. Safety/rug checks are handled elsewhere; don't grade them.
+
+Use web search (a few searches at most) to check what you can't tell from the
+text alone:
+- Is the theme riding something happening RIGHT NOW (news, a viral post, a
+  trending meme, a big launch, an influencer moment)? Search the name/theme.
+- If it claims a product or tech: does it look real and working (live app,
+  docs, users, activity, GitHub), or is it vapor / a template site?
+- Has this exact narrative already been done by an older, bigger coin?
+  (An original beats the 5th copy.)
+
+What has worked, based on the bot owner's own winners:
+1. StonkGO ($SGO) -- called $80K, ran to $200K. Live product: a real-world
+   treasure-hunt game with SOL prizes at landmarks in dozens of cities. Real X
+   account + working site. Owner liked it because "it had good tech that
+   everybody was interested in, a good twitter account and working tech and
+   website." -> strong tech narrative.
+2. Hackalaunch ($HACKA) -- called $80K, ran to $365K and kept its volume. Live
+   platform: launch a hackathon as a pump.fun token, creator fees fund the prize
+   pool, holders vote the winner, 10% of fees buy back $HACKA. The site showed
+   real usage (17 hackathons, ~$30K in prize pools, analytics, docs). -> strong:
+   working product + a token that directly benefits from usage.
+3. Shield.fun ($SHIELD) -- called $143K, ran to $397K, then collapsed to ~$6K.
+   Catchy mechanic ("every trade builds the Shield") but a near-empty site, and
+   its X link was a single post, not an account. -> hype that runs short-term
+   with no substance to hold it; decent at best, flag the thin substance.
+4. Stocked ($STOCKED) -- launched ~$39K, hit $355K in 16 minutes. Site + X with a
+   product the owner called "good and valuable tech". -> strong.
+
+Score high: a working product people can use today, especially one wired into
+the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
+is instantly gettable and shareable with a strong name/ticker; real, active
+socials. Score low: generic/derivative names, a copy of an existing coin, vague
+or corporate filler text, AI-template websites with no product, "coming soon"
+roadmaps, cash-grab language, no reason for anyone to talk about it.
+
+Be decisive and calibrated: most new coins are weak (under 50). Reserve 80+ for
+coins that clearly look like the winners above.
+
+When you're done researching, call report_verdict exactly once."""
+
+VERDICT_TOOL = {
+    "name": "report_verdict",
+    "description": "Submit the final narrative/tech verdict for this coin. Call exactly once, after any research.",
+    "strict": True,
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "category": {"type": "string",
+                         "enum": ["tech_product", "meme", "news_or_trend", "culture_or_celebrity", "other"]},
+            "narrative_score": {"type": "integer",
+                                "description": "0-100: how likely traders pile into this narrative"},
+            "tech": {"type": "string",
+                     "enum": ["real_and_working", "promising_unverified", "vapor", "not_a_tech_coin"],
+                     "description": "Only judge as tech if it claims a product"},
+            "trending": {"type": "boolean",
+                         "description": "True only if you found evidence the theme is hot right now"},
+            "evidence": {"type": "string",
+                         "description": "One short sentence: the strongest thing you found (or didn't)"},
+            "red_flags": {"type": "array", "items": {"type": "string"},
+                          "description": "Short phrases, empty if none"},
+            "summary": {"type": "string",
+                        "description": "One punchy line a trader reads in 3 seconds: what it is and why it could run (or not)"},
+        },
+        "required": ["category", "narrative_score", "tech", "trending", "evidence", "red_flags", "summary"],
+        "additionalProperties": False,
+    },
+}
+
+
+def fetch_logo(url):
+    """Downloads the token logo for Claude to look at. Returns an image
+    content block, or None if there's no usable image."""
+    if not url:
+        return None
+    try:
+        r = requests.get(url, headers=UA, timeout=10)
+    except Exception:
+        return None
+    kind = r.headers.get("content-type", "").split(";")[0].strip().lower()
+    if r.status_code != 200 or kind not in ("image/png", "image/jpeg", "image/gif", "image/webp"):
+        return None
+    if len(r.content) > 4_000_000:
+        return None
+    return {"type": "image", "source": {"type": "base64", "media_type": kind,
+                                         "data": base64.standard_b64encode(r.content).decode()}}
+
+
+def github_facts(links):
+    """Free, no-key GitHub lookup for any repo link -- real commits are one of
+    the few hard signals that the tech exists."""
+    facts = []
+    for u in links:
+        m = re.match(r"https?://(?:www\.)?github\.com/([^/\s]+)/([^/\s#?]+)", u or "")
+        if not m:
+            continue
+        repo = m.group(2).removesuffix(".git")
+        try:
+            r = requests.get(f"https://api.github.com/repos/{m.group(1)}/{repo}", headers=UA, timeout=10)
+        except Exception:
+            continue
+        if r.status_code != 200:
+            facts.append(f"{u}: repo not found ({r.status_code})")
+            continue
+        d = r.json()
+        facts.append(f"{d['full_name']}: {d.get('stargazers_count', 0)} stars, "
+                     f"created {(d.get('created_at') or '?')[:10]}, last push {(d.get('pushed_at') or '?')[:10]}")
+    return facts
+
+
+def narrative_check(name, symbol, soc, image_url, market):
+    """Asks Claude whether this coin's narrative/tech is something traders
+    will pile into. It reads the description, website text, every link, the
+    logo, and can web-search to see if the theme is trending or the product
+    is real.
+    Returns (True, verdict) / (False, reason) / (None, reason) -- None means
+    the check couldn't run (no key, no library, API error, refusal); tokens
+    are NOT rejected for that, they just go out without a narrative score.
+    This is an attention/quality judgment, not a price prediction."""
     if not ANTHROPIC_API_KEY:
         return None, "no Anthropic API key set"
+    if anthropic is None:
+        return None, "anthropic library not installed (pip install anthropic)"
 
-    tweet_block = "\n".join(f"- {t}" for t in tweets) if tweets else "(no recent tweets available)"
-    prompt = f"""You are screening new Solana memecoins for a trading bot. Judge ONLY how
-attention-grabbing / shareable the coin's story is, based purely on the text
-below. This is a marketing/virality judgment, not investment advice, and you
-are not assessing legitimacy or safety (that's handled elsewhere).
+    tw = soc.get("tw") or {}
+    tweets = fetch_recent_tweets(tw.get("id")) if tw else []
+    lines = [
+        f"Name: {name}",
+        f"Ticker: ${symbol}",
+        f"Age: {market['age_min']:.0f} minutes | Market cap: ${market['mcap']:,.0f} | "
+        f"Last 5m: ${market['vol_5m']:,.0f} volume, {market['buys_5m']} buys / {market['sells_5m']} sells",
+        f"Description: {soc.get('desc') or '(none)'}",
+        f"X account: @{soc['handle']}" if soc.get("handle") else "X account: none linked (see links)",
+    ]
+    if tw:
+        lines.append(f"X bio: {tw.get('bio', '')} | {tw.get('followers', 0)} followers, {tw.get('tweets', 0)} posts")
+    if tweets:
+        lines.append("Recent posts:\n" + "\n".join(f"- {t}" for t in tweets))
+    lines.append("Links: " + (", ".join(soc.get("links") or []) or "none"))
+    gh = github_facts(soc.get("links") or [])
+    if gh:
+        lines.append("GitHub: " + "; ".join(gh))
+    if soc.get("website"):
+        lines.append(f"Website ({soc['website']}) text:\n"
+                     f"{soc.get('site_text') or '(could not read -- likely a JS-only site)'}")
 
-Score highly for the same traits that have historically preceded big volume in
-past memecoin runners: an instantly-gettable joke or meme, riding a trending
-cultural/political/internet moment, a strong existing meme template (an
-animal, a character, a well-known in-joke) executed well, a punchy and
-memorable name+ticker pairing, or -- rarer, but scores well when genuine -- a
-clear and novel tech angle. Score low for a generic or derivative name, a
-vague or corporate-sounding description, obvious cash-grab language, or a
-story that just doesn't give anyone a reason to talk about it.
-
-Name: {name}
-Symbol: {symbol}
-Description: {desc or "(none provided)"}
-Recent tweets from its account:
-{tweet_block}
-
-Reply with ONLY a JSON object, no other text:
-{{"score": <0-100 integer>, "reasoning": "<one short sentence>"}}"""
-
-    try:
-        r = requests.post(
-            "https://api.anthropic.com/v1/messages",
-            headers={
-                "x-api-key": ANTHROPIC_API_KEY,
-                "anthropic-version": "2023-06-01",
-                "content-type": "application/json",
-            },
-            json={
-                "model": ANTHROPIC_MODEL,
-                "max_tokens": 200,
-                "messages": [{"role": "user", "content": prompt}],
-            },
-            timeout=20,
-        )
-    except Exception:
-        return None, "Anthropic API error"
-    if r.status_code != 200:
-        return None, f"Anthropic API {r.status_code}"
+    content = []
+    logo = fetch_logo(image_url)
+    if logo:
+        content.append(logo)
+    content.append({"type": "text", "text": "\n".join(lines)
+                    + ("\n\n(The image above is the coin's logo.)" if logo else "")})
+    messages = [{"role": "user", "content": content}]
 
     try:
-        raw = r.json()["content"][0]["text"].strip()
-        raw = re.sub(r"^```json|```$", "", raw.strip(), flags=re.M).strip()
-        d = json.loads(raw)
-        score = int(d["score"])
-        reasoning = str(d.get("reasoning", ""))[:200]
-    except Exception:
-        return None, "couldn't parse narrative response"
+        for _ in range(4):  # server-side web search can pause a long turn; resume it
+            resp = _claude().beta.messages.create(
+                model=ANTHROPIC_MODEL,
+                max_tokens=16000,
+                system=[{"type": "text", "text": NARRATIVE_SYSTEM, "cache_control": {"type": "ephemeral"}}],
+                tools=[
+                    {"type": "web_search_20260209", "name": "web_search", "max_uses": NARRATIVE_MAX_SEARCHES},
+                    VERDICT_TOOL,
+                ],
+                output_config={"effort": NARRATIVE_EFFORT},
+                messages=messages,
+                betas=["server-side-fallback-2026-07-01"],
+                fallbacks="default",
+            )
+            if resp.stop_reason != "pause_turn":
+                break
+            messages = messages + [{"role": "assistant", "content": resp.content}]
+    except anthropic.AuthenticationError:
+        return None, "Anthropic API key rejected"
+    except anthropic.RateLimitError:
+        return None, "Anthropic rate limit"
+    except anthropic.APIStatusError as e:
+        return None, f"Anthropic API {e.status_code}: {str(e.message)[:120]}"
+    except anthropic.APIConnectionError:
+        return None, "Anthropic API unreachable"
 
+    if resp.stop_reason == "refusal":
+        return None, "narrative check declined"
+    verdict = next((b.input for b in resp.content
+                    if b.type == "tool_use" and b.name == "report_verdict"), None)
+    if not verdict:
+        return None, f"no verdict returned ({resp.stop_reason})"
+
+    score = int(verdict["narrative_score"])
     if score < NARRATIVE_MIN_SCORE:
-        return False, f"narrative score {score}/100 ({reasoning})"
-    return True, {"score": score, "reasoning": reasoning}
+        return False, f"narrative {score}/100 ({verdict['summary'][:120]})"
+    return True, verdict
+
+
+_claude_client = None
+
+
+def _claude():
+    """One shared API client (created on first use)."""
+    global _claude_client
+    if _claude_client is None:
+        _claude_client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY, timeout=120.0, max_retries=2)
+    return _claude_client
 
 
 def is_copycat(mint, name, created):
@@ -592,6 +754,7 @@ def social_check(mint, name, p, profile, created):
 
     flags = []
     tw = None
+    site_text = ""
 
     if handle:
         if handle_owner.setdefault(handle.lower(), mint) != mint:
@@ -615,13 +778,29 @@ def social_check(mint, name, p, profile, created):
             flags.append("website doesn't link to the Twitter account")
         if res["thin"]:
             flags.append("website text couldn't be read")
+        site_text = res["text"]
 
     desc = ((profile or {}).get("description") or "").strip()
 
     if len(flags) > MAX_SOFT_FLAGS:
         return False, "too many warnings: " + "; ".join(flags)
 
-    return True, {"website": website, "handle": handle, "tw": tw, "flags": flags, "desc": desc}
+    return True, {"website": website, "handle": handle, "tw": tw, "flags": flags, "desc": desc,
+                  "site_text": site_text, "links": all_links(p, profile)}
+
+
+def all_links(p, profile):
+    """Every website/social URL the token lists (X posts, Telegram, GitHub,
+    docs...) -- the narrative check gets to see all of them."""
+    info = p.get("info") or {}
+    urls = [w.get("url") for w in info.get("websites") or []]
+    urls += [x.get("url") for x in info.get("socials") or []]
+    urls += [l.get("url") for l in (profile or {}).get("links") or []]
+    out = []
+    for u in urls:
+        if u and u not in out:
+            out.append(u)
+    return out[:12]
 
 
 # ---------------------------------------------------------------------- fmt
@@ -665,6 +844,41 @@ def read_last_heartbeat():
             return json.load(f).get("last_seen")
     except Exception:
         return None
+
+
+def load_state():
+    """Restore seen/rejected from the last run, dropping expired entries."""
+    try:
+        with open(STATE_FILE, "r", encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        return
+    cutoff = time.time() - STATE_KEEP_HOURS * 3600
+    for key, target in (("seen", seen), ("rejected", rejected)):
+        for mint, ts in (d.get(key) or {}).items():
+            if ts >= cutoff:
+                target.add(mint)
+                _state_times[mint] = ts
+
+
+def save_state():
+    """Cheap local write of seen/rejected (called once per loop)."""
+    now = time.time()
+    cutoff = now - STATE_KEEP_HOURS * 3600
+    for mint in seen | rejected:
+        _state_times.setdefault(mint, now)
+    for target in (seen, rejected):
+        for mint in [m for m in target if _state_times[m] < cutoff]:
+            target.discard(mint)
+            _state_times.pop(mint, None)
+    try:
+        tmp = STATE_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"seen": {m: _state_times[m] for m in seen},
+                       "rejected": {m: _state_times[m] for m in rejected}}, f)
+        os.replace(tmp, STATE_FILE)  # never leave a half-written file behind
+    except Exception:
+        pass
 
 
 def write_heartbeat():
@@ -763,15 +977,17 @@ def make_card(mint, profile):
 
     # Narrative check last -- it's the only step that costs real money per
     # call, so it only runs on tokens that already passed everything else.
-    tweets = fetch_recent_tweets((soc["tw"] or {}).get("id")) if soc["tw"] else []
-    n_ok, narrative = narrative_check(name, symbol, soc["desc"], tweets)
+    image_url = ((p.get("info") or {}).get("imageUrl")
+                 or (profile or {}).get("icon"))
+    market = {"age_min": age_min, "mcap": mcap, "vol_5m": vol_5m,
+              "buys_5m": buys_5m, "sells_5m": sells_5m}
+    n_ok, narrative = narrative_check(name, symbol, soc, image_url, market)
     if n_ok is False:
         rejected.add(mint)
         print(f"Rejected {symbol}: {narrative}")
         return None
     if n_ok is None:
         print(f"Narrative check skipped for {symbol}: {narrative}")
-        narrative = None
 
     price = float(p.get("priceUsd") or 0)
     change = (p.get("priceChange") or {}).get("h1", 0)
@@ -816,11 +1032,19 @@ def make_card(mint, profile):
     )
     trade_row = f"\n{trade_links}" if trade_links else ""
 
-    if narrative:
-        narrative_block = (f"\n<b>Narrative</b>\n"
-                            f"└ {narrative['score']}/100 — {html.escape(narrative['reasoning'])}\n")
+    if n_ok:
+        tech_label = {"real_and_working": "real & working ✅", "promising_unverified": "unverified ⚠️",
+                      "vapor": "vapor ❌"}.get(narrative["tech"])
+        narrative_block = (
+            f"\n<b>Narrative</b> <code>{narrative['narrative_score']}/100</code> · "
+            f"{html.escape(narrative['category'].replace('_', ' '))}"
+            f"{' · 🔥 trending' if narrative['trending'] else ''}\n"
+            f"├ {html.escape(narrative['summary'])}\n"
+            + (f"├ Tech: {tech_label}\n" if tech_label else "")
+            + (f"├ ⚠️ {html.escape('; '.join(narrative['red_flags']))}\n" if narrative["red_flags"] else "")
+            + f"└ <i>{html.escape(narrative['evidence'])}</i>\n")
     else:
-        narrative_block = "\n<i>Narrative score unavailable (no Anthropic API key set)</i>\n"
+        narrative_block = f"\n<i>Narrative not checked ({html.escape(narrative)})</i>\n"
 
     if b_ok is None:
         bundle_line = f"❓ not checked ({html.escape(bundle)})"
@@ -861,12 +1085,11 @@ def make_card(mint, profile):
 
 <i>Bundle = wallets buying in the first 2 blocks. Sniper/Dev-holdings data not included. Verify manually before buying.</i>"""
 
-    image_url = ((p.get("info") or {}).get("imageUrl")
-                 or (profile or {}).get("icon"))
     return text, image_url
 
 
 def main():
+    load_state()
     start_time = time.time()
     last_seen = read_last_heartbeat()
     start_msg = "Scanner v4 started ✅"
@@ -900,6 +1123,7 @@ def main():
                 print("Error (will retry):", e)
 
             write_heartbeat()  # cheap local write every loop -- no network call
+            save_state()
             if HEARTBEAT_MINUTES and time.time() - last_heartbeat_sent >= HEARTBEAT_MINUTES * 60:
                 send(f"💓 still running ({fmt_duration(time.time() - start_time)} uptime)")
                 last_heartbeat_sent = time.time()

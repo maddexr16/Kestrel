@@ -7,6 +7,27 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Rebuilt the narrative/tech check** (still off until an `ANTHROPIC_API_KEY` is set).
+  Now uses the official `anthropic` library and Claude Opus 5, and gives Claude much
+  more to judge: the website's actual text, every linked URL, the logo image, GitHub
+  stats if a repo is linked, and a web search tool (up to 3 searches) to check whether
+  the theme is trending right now, whether the product is real, and whether it's a
+  copy. Its instructions are built around the owner's winners — SGO, HACKA, STOCKED
+  (real working tech) vs. SHIELD (hype mechanic, thin substance, pumped then died).
+  Returns a structured verdict (category, score, tech real/vapor, trending, red flags,
+  one-line summary) shown on the card; rejects below 50/100. If the check can't run
+  (no key, API error) the coin is still sent, marked "not checked". Est. cost
+  ~$0.10–0.25 per coin that reaches this step.
+- **Fixed repeat alerts after a restart.** Sent/rejected coins are now saved to
+  `scanner_state.json` (gitignored, kept 24h) and reloaded on startup, so a restart
+  no longer re-sends recent coins or re-pays to re-check rejected ones.
+- **Diagnosed a late call: STOCKED** (`CaCu3hzy…`) launched 17:14 at ~$39K and peaked
+  at ~$355K by 17:30; the bot alerted around 17:25–17:30. Causes: the bot only
+  discovers coins once they have a paid DexScreener profile, checks coins one at a
+  time in a slow loop, and the fancy-name crash was hitting right before. Next step:
+  add GeckoTerminal's new-pools feed (lists coins within ~1 min of launch) and check
+  coins in parallel.
+
 - **Fixed coins being skipped because of fancy characters in a name.** Printing a
   coin name like "C𝕏" to the log crashed that round, so every coin after it in the
   batch went unchecked. The log now writes a "?" for characters it can't store.

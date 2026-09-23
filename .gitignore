@@ -33,3 +33,5 @@ tmp/
 # Per-machine runtime state (the scanner rewrites it every loop; sharing it
 # across machines or restoring an old copy on pull breaks the downtime alert)
 heartbeat.json
+scanner_state.json
+scanner_state.json.tmp
