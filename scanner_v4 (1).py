@@ -87,6 +87,12 @@ HEARTBEAT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heart
 # minutes of trading instead of waiting for an hour of history to build up.
 MIN_5M_VOLUME = 15000       # minimum $ volume in the last 5 minutes
 MIN_5M_BUYS = 15           # minimum buys in the last 5 minutes
+# For a coin only a few minutes old, "1h volume must exceed market cap" can't
+# work -- its whole life is under an hour. Agripepe had $46K volume at a $48K
+# cap in minute one and would have been held back until ~$99K. Young coins use
+# 5-minute volume vs market cap instead.
+YOUNG_COIN_MINUTES = 10
+YOUNG_MIN_5M_VOL_TO_MCAP = 0.3   # young coin: 5m volume must be >= 30% of market cap
 
 # ---- Launch-bundle filter ----
 # Looks at who bought in the coin's very first blocks. Being bundled at launch
@@ -103,11 +109,14 @@ SOLANA_RPC_URL = os.environ.get(
     "https://mainnet.helius-rpc.com/?api-key=REDACTED_HELIUS_KEY")
 PUBLIC_RPC = "api.mainnet-beta.solana.com" in SOLANA_RPC_URL
 BUNDLE_LAUNCH_SLOTS = 2         # "launch" = the first 2 blocks the coin traded in
-BUNDLE_MAX_HELD_PCT = 10        # reject if launch wallets still hold >= this % of supply
-BUNDLE_MAX_BOUGHT_PCT = 30      # reject if launch wallets bought >= this %, even if sold
-BUNDLE_WARN_PCT = 10            # show a warning if launch wallets bought >= this %
-# Calibrated 2026-09-23: winners HACKA/SHIELD/SGO had 0-3% launch bundles;
-# BOB (21% bought, 12.5% still held) dumped -90% within the hour.
+# Heavy bundles are NOT rejected (owner's call, 2026-09-23): Agripepe had 80%
+# bought in its launch block and still ran $48K -> $539K before dumping to ~$3K.
+# Instead the alert gets a loud HIGH RISK line so it's treated as a fast flip.
+BUNDLE_HIGH_RISK_HELD_PCT = 10    # HIGH RISK if launch wallets still hold >= this %
+BUNDLE_HIGH_RISK_BOUGHT_PCT = 30  # HIGH RISK if launch wallets bought >= this %
+BUNDLE_WARN_PCT = 10              # plain warning if launch wallets bought >= this %
+# Reference points: winners HACKA/SHIELD/SGO had 0-3% launch bundles; BOB (21%
+# bought, 12.5% held) dumped -90% within the hour; Agripepe (80%) ran 10x then died.
 BUNDLE_MAX_PAGES = 50           # give up past 50k txns (~0.2s per 1k, so ~10s worst case)
 BUNDLE_TIME_BUDGET = 60         # seconds; if it can't finish, flag it, don't reject
 
@@ -117,7 +126,7 @@ BUNDLE_TIME_BUDGET = 60         # seconds; if it can't finish, flag it, don't re
 # product is real. It's tuned on the owner's winners (SGO, HACKA, SHIELD,
 # STOCKED) -- see NARRATIVE_SYSTEM below. Costs roughly $0.10-0.25 per coin on
 # Opus 5; it only runs on coins that already passed every other filter.
-NARRATIVE_MIN_SCORE = 50   # 0-100; reject below this (most junk scores <50)
+NARRATIVE_MIN_SCORE = 50   # 0-100; below this the card marks it ❌ weak (most junk scores <50)
 NARRATIVE_EFFORT = "medium"  # low | medium | high -- more = deeper but slower/pricier
 NARRATIVE_MAX_SEARCHES = 3   # web searches per coin
 NARRATIVE_SITE_CHARS = 4000  # how much website text Claude gets to read
@@ -184,10 +193,11 @@ in_flight = set()   # coins currently being fully checked by a worker
 def send(text, photo_url=None):
     """Sends a text card, or a photo with the card as its caption when the
     token has an image (matches the look of the reference bot).
-    Returns True if Telegram actually confirmed delivery, False otherwise --
-    callers should not assume a call to this function means the message
-    landed, since network/proxy layers between here and Telegram can return
-    a response without ever really delivering anything."""
+    Returns a dict {"message_id", "photo"} (truthy) if Telegram actually
+    confirmed delivery, False otherwise -- callers should not assume a call to
+    this function means the message landed, since network/proxy layers
+    between here and Telegram can return a response without ever really
+    delivering anything. The dict lets edit_card() update the alert later."""
     if photo_url:
         try:
             r = requests.post(
@@ -204,7 +214,7 @@ def send(text, photo_url=None):
             print("sendPhoto request failed:", e)
             r = None
         if r is not None and r.status_code == 200 and r.json().get("ok"):
-            return True
+            return {"message_id": r.json()["result"]["message_id"], "photo": True}
         print("sendPhoto did not confirm delivery:",
               r.status_code if r is not None else "no response", "-",
               (r.text[:300] if r is not None else "n/a"))
@@ -225,9 +235,37 @@ def send(text, photo_url=None):
         print("sendMessage request failed:", e)
         return False
     if r.status_code == 200 and r.json().get("ok"):
-        return True
+        return {"message_id": r.json()["result"]["message_id"], "photo": False}
     print("sendMessage did not confirm delivery:", r.status_code, "-", r.text[:300])
     return False
+
+
+def edit_card(sent, text):
+    """Replaces an alert's text (or photo caption) with an updated version.
+    Returns True on success. Photo captions are capped at 1024 characters by
+    Telegram, so a long card can fail here -- callers fall back to a reply."""
+    method = "editMessageCaption" if sent["photo"] else "editMessageText"
+    body = {"chat_id": CHAT_ID, "message_id": sent["message_id"], "parse_mode": "HTML"}
+    body["caption" if sent["photo"] else "text"] = text
+    if not sent["photo"]:
+        body["disable_web_page_preview"] = True
+    try:
+        r = requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/{method}", json=body, timeout=10)
+        return r.status_code == 200 and r.json().get("ok", False)
+    except Exception:
+        return False
+
+
+def reply_to(sent, text):
+    """Posts text as a reply under an earlier alert."""
+    try:
+        r = requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage", json={
+            "chat_id": CHAT_ID, "text": text, "parse_mode": "HTML",
+            "reply_to_message_id": sent["message_id"], "disable_web_page_preview": True,
+        }, timeout=10)
+        return r.status_code == 200 and r.json().get("ok", False)
+    except Exception:
+        return False
 
 
 # ---------------------------------------------------------------- security
@@ -317,18 +355,34 @@ def rpc(method, params):
     return None
 
 
+def curve_address(mint):
+    """The coin's bonding-curve account, if it launched on one (pump.fun etc.).
+    Its history is only the launch-era trading, so tracing the launch through
+    it works even on coins with 50k+ trades since."""
+    try:
+        data = requests.get(f"https://api.dexscreener.com/latest/dex/tokens/{mint}", timeout=10).json()
+    except Exception:
+        return None
+    for pair in data.get("pairs") or []:
+        if pair.get("dexId") in BONDING_CURVE_DEXES and pair.get("pairAddress"):
+            return pair["pairAddress"]
+    return None
+
+
 def launch_bundle_check(mint, report):
     """Who bought in the coin's first BUNDLE_LAUNCH_SLOTS blocks, and how much
-    of it they still hold.
-    (True, info) passes (info may carry a warning), (False, reason) rejects,
-    (None, reason) means it couldn't be measured -- the coin is NOT rejected
-    for that, the card just says the bundle check didn't finish."""
+    of it they still hold. Never rejects: heavy bundles are flagged HIGH RISK.
+    (True, info) when measured, (None, reason) when it couldn't be measured."""
     deadline = time.time() + BUNDLE_TIME_BUDGET
     token = report.get("token") or {}
     supply = (token.get("supply") or 0) / 10 ** (token.get("decimals") or 0)
     if not supply:
         return None, "no supply info"
     pools = pool_accounts(report)
+    trace = curve_address(mint)
+    if trace:
+        pools.add(trace)  # the curve pays out tokens on every buy
+    trace = trace or mint
 
     # Signatures come newest-first; page back to the very first one.
     sigs, before = [], None
@@ -336,7 +390,7 @@ def launch_bundle_check(mint, report):
         params = {"limit": 1000}
         if before:
             params["before"] = before
-        page = rpc("getSignaturesForAddress", [mint, params])
+        page = rpc("getSignaturesForAddress", [trace, params])
         if page is None:
             return None, "Solana RPC unavailable"
         if time.time() > deadline:
@@ -381,13 +435,9 @@ def launch_bundle_check(mint, report):
     held = {h["owner"]: h.get("pct", 0) for h in report.get("topHolders") or []}
     held_pct = sum(held.get(o, 0) for o in bought)
     info = {"wallets": len(bought), "bought_pct": bought_pct, "held_pct": held_pct,
-            "buyers": {o: v / supply * 100 for o, v in bought.items()}}
-
-    if held_pct >= BUNDLE_MAX_HELD_PCT:
-        return False, (f"launch bundle: {len(bought)} wallets bought {bought_pct:.0f}% "
-                       f"at launch and still hold {held_pct:.0f}%")
-    if bought_pct >= BUNDLE_MAX_BOUGHT_PCT:
-        return False, f"launch bundle: {len(bought)} wallets bought {bought_pct:.0f}% at launch"
+            "buyers": {o: v / supply * 100 for o, v in bought.items()},
+            "high_risk": (held_pct >= BUNDLE_HIGH_RISK_HELD_PCT
+                          or bought_pct >= BUNDLE_HIGH_RISK_BOUGHT_PCT)}
     return True, info
 
 
@@ -697,9 +747,9 @@ def narrative_check(name, symbol, soc, image_url, market):
     will pile into. It reads the description, website text, every link, the
     logo, and can web-search to see if the theme is trending or the product
     is real.
-    Returns (True, verdict) / (False, reason) / (None, reason) -- None means
-    the check couldn't run (no key, no library, API error, refusal); tokens
-    are NOT rejected for that, they just go out without a narrative score.
+    Returns (True, verdict) or (None, reason) when it couldn't run (no key,
+    no library, API error, refusal). It never blocks an alert: the alert goes
+    out first and this score is added to it afterwards (weak ones marked ❌).
     This is an attention/quality judgment, not a price prediction."""
     if not ANTHROPIC_API_KEY:
         return None, "no Anthropic API key set"
@@ -770,10 +820,36 @@ def narrative_check(name, symbol, soc, image_url, market):
     if not verdict:
         return None, f"no verdict returned ({resp.stop_reason})"
 
-    score = int(verdict["narrative_score"])
-    if score < NARRATIVE_MIN_SCORE:
-        return False, f"narrative {score}/100 ({verdict['summary'][:120]})"
     return True, verdict
+
+
+NARRATIVE_PENDING = "\n<i>🧠 Narrative: checking…</i>\n"
+
+
+def narrative_unavailable():
+    """Reason the narrative check can't run at all, or None if it can."""
+    if not ANTHROPIC_API_KEY:
+        return "no Anthropic API key set"
+    if anthropic is None:
+        return "anthropic library not installed (pip install anthropic)"
+    return None
+
+
+def narrative_block_for(verdict, reason=None):
+    """The card's Narrative section for a verdict (or a 'not checked' line)."""
+    if not verdict:
+        return f"\n<i>Narrative not checked ({html.escape(reason or 'unknown')})</i>\n"
+    score = int(verdict["narrative_score"])
+    weak = " ❌ weak" if score < NARRATIVE_MIN_SCORE else ""
+    tech_label = {"real_and_working": "real & working ✅", "promising_unverified": "unverified ⚠️",
+                  "vapor": "vapor ❌"}.get(verdict["tech"])
+    return (f"\n<b>Narrative</b> <code>{score}/100</code>{weak} · "
+            f"{html.escape(verdict['category'].replace('_', ' '))}"
+            f"{' · 🔥 trending' if verdict['trending'] else ''}\n"
+            f"├ {html.escape(verdict['summary'])}\n"
+            + (f"├ Tech: {tech_label}\n" if tech_label else "")
+            + (f"├ ⚠️ {html.escape('; '.join(verdict['red_flags']))}\n" if verdict["red_flags"] else "")
+            + f"└ <i>{html.escape(verdict['evidence'])}</i>\n")
 
 
 _claude_client = None
@@ -999,7 +1075,10 @@ def passes_market(p):
         return None
     if hour_volume < MIN_HOUR_VOLUME:
         return None
-    if hour_volume <= mcap:  # 1h volume must exceed market cap, even if only by $1
+    if age_min < YOUNG_COIN_MINUTES:
+        if vol_5m < YOUNG_MIN_5M_VOL_TO_MCAP * mcap:
+            return None
+    elif hour_volume <= mcap:  # 1h volume must exceed market cap, even if only by $1
         return None
     if hour_volume / mcap > MAX_VOL_TO_MCAP:
         return None
@@ -1170,28 +1249,19 @@ def make_card(mint, profile, p=None, source="profile"):
         print(f"Skipped {symbol} for now: {info}")
         return None
 
-    # Launch bundle -- reuses the RugCheck report, only runs on coins that
-    # already passed everything above since it's the slowest check.
+    # Launch bundle -- reuses the RugCheck report. Never rejects; heavy
+    # bundles get a HIGH RISK line on the card instead.
     b_ok, bundle = launch_bundle_check(mint, info["report"])
-    if b_ok is False:
-        rejected.add(mint)
-        print(f"Rejected {symbol}: {bundle}")
-        return None
     if b_ok is None:
         print(f"Bundle check incomplete for {symbol}: {bundle}")
 
-    # Narrative check last -- it's the only step that costs real money per
-    # call, so it only runs on tokens that already passed everything else.
+    # Narrative/tech check runs AFTER the alert is sent (see check_and_send)
+    # so a 20-60s Claude call never delays a fast-moving coin.
     image_url = pick_logo(mint, p, profile)
     market = {"age_min": age_min, "mcap": mcap, "vol_5m": vol_5m,
               "buys_5m": buys_5m, "sells_5m": sells_5m}
-    n_ok, narrative = narrative_check(name, symbol, soc, image_url, market)
-    if n_ok is False:
-        rejected.add(mint)
-        print(f"Rejected {symbol}: {narrative}")
-        return None
-    if n_ok is None:
-        print(f"Narrative check skipped for {symbol}: {narrative}")
+    unavailable = narrative_unavailable()
+    narrative_job = None if unavailable else (name, symbol, soc, image_url, market)
 
     price = float(p.get("priceUsd") or 0)
     change = (p.get("priceChange") or {}).get("h1", 0)
@@ -1236,30 +1306,23 @@ def make_card(mint, profile, p=None, source="profile"):
     )
     trade_row = f"\n{trade_links}" if trade_links else ""
 
-    if n_ok:
-        tech_label = {"real_and_working": "real & working ✅", "promising_unverified": "unverified ⚠️",
-                      "vapor": "vapor ❌"}.get(narrative["tech"])
-        narrative_block = (
-            f"\n<b>Narrative</b> <code>{narrative['narrative_score']}/100</code> · "
-            f"{html.escape(narrative['category'].replace('_', ' '))}"
-            f"{' · 🔥 trending' if narrative['trending'] else ''}\n"
-            f"├ {html.escape(narrative['summary'])}\n"
-            + (f"├ Tech: {tech_label}\n" if tech_label else "")
-            + (f"├ ⚠️ {html.escape('; '.join(narrative['red_flags']))}\n" if narrative["red_flags"] else "")
-            + f"└ <i>{html.escape(narrative['evidence'])}</i>\n")
-    else:
-        narrative_block = f"\n<i>Narrative not checked ({html.escape(narrative)})</i>\n"
+    narrative_block = NARRATIVE_PENDING if narrative_job else narrative_block_for(None, unavailable)
 
+    risk_line = ""
     if b_ok is None:
         bundle_line = f"❓ not checked ({html.escape(bundle)})"
     elif bundle["wallets"] == 0:
         bundle_line = "none at launch ✅"
     else:
-        mark = "⚠️" if bundle["bought_pct"] >= BUNDLE_WARN_PCT else "✅"
+        mark = ("🚨" if bundle["high_risk"] else
+                "⚠️" if bundle["bought_pct"] >= BUNDLE_WARN_PCT else "✅")
         bundle_line = (f"{bundle['wallets']} wallets bought <code>{bundle['bought_pct']:.1f}%</code>, "
                        f"still hold <code>{bundle['held_pct']:.1f}%</code> {mark}")
+        if bundle["high_risk"]:
+            risk_line = (f"\n🚨 <b>HIGH RISK</b>: {bundle['bought_pct']:.0f}% bought at launch by "
+                         f"{bundle['wallets']} wallets ({bundle['held_pct']:.0f}% still held) — fast flip only")
 
-    text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
+    text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)}){risk_line}
 └ Scanner | {fmt_age(age_min)} old · {"new-launch feed ⚡" if source == "early" else "DexScreener profile"}{desc_block}
 
 <b>Stats</b>
@@ -1289,20 +1352,34 @@ def make_card(mint, profile, p=None, source="profile"):
 
 <i>Bundle = wallets buying in the first 2 blocks. Sniper/Dev-holdings data not included. Verify manually before buying.</i>"""
 
-    return text, image_url
+    return text, image_url, narrative_job
 
 
 def check_and_send(mint, profile, p, source):
-    """Runs in a worker thread: full checks, then the alert."""
+    """Runs in a worker thread: safety checks, the alert right away, then the
+    narrative/tech score added to that same alert once Claude answers."""
     try:
         result = make_card(mint, profile, p, source)
-        if result:
-            text, image_url = result
-            seen.add(mint)
-            if send(text, image_url):
-                print("Sent:", mint, f"({source})")
-            else:
-                print("Delivery NOT confirmed for", mint, "-- see error above")
+        if not result:
+            return
+        text, image_url, narrative_job = result
+        seen.add(mint)
+        sent = send(text, image_url)
+        if not sent:
+            print("Delivery NOT confirmed for", mint, "-- see error above")
+            return
+        print("Sent:", mint, f"({source})")
+        if not narrative_job:
+            return
+        n_ok, verdict = narrative_check(*narrative_job)
+        block = narrative_block_for(verdict if n_ok else None, None if n_ok else verdict)
+        if n_ok:
+            print(f"Narrative for {narrative_job[1]}: {verdict['narrative_score']}/100")
+        else:
+            print(f"Narrative check skipped for {narrative_job[1]}: {verdict}")
+        if not edit_card(sent, text.replace(NARRATIVE_PENDING, block)):
+            # e.g. photo caption over Telegram's 1024-char limit -> reply instead
+            reply_to(sent, f"<b>{html.escape(narrative_job[0])}</b>{block}")
     except Exception as e:
         print(f"Error checking {mint}:", e)
     finally:
