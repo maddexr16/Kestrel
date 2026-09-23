@@ -7,6 +7,10 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Fixed coins being skipped because of fancy characters in a name.** Printing a
+  coin name like "C𝕏" to the log crashed that round, so every coin after it in the
+  batch went unchecked. The log now writes a "?" for characters it can't store.
+
 - **Added a launch-bundle filter.** The bot now looks at who bought in a coin's
   first 2 blocks (free public Solana RPC, or `SOLANA_RPC_URL` if set) and how much
   of that those wallets still hold. Being bundled isn't a reject by itself —
