@@ -7,6 +7,24 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Faster alerts, prompted by Agripepe** (`AyYcWNth…pump`): launched 18:24:55,
+  filled its pump.fun curve in 8s, ~$48K at 18:25, $99K at 18:26, peaked $539K at
+  18:51, now ~$3K. The bot alerted around $110–180K; the owner wanted ~$50K.
+  - **Young coins no longer need "1h volume > market cap"** — impossible for a
+    1-minute-old coin (Agripepe: $46K vol vs $48K cap). Under 10 min old, 5-minute
+    volume must be ≥30% of market cap instead.
+  - **Alert first, narrative after (owner's choice).** The alert goes out as soon as
+    the safety checks finish, showing "Narrative: checking…"; the Claude score is
+    edited into the same message when it arrives (or posted as a reply if the photo
+    caption is too long). A weak narrative is marked ❌ instead of blocking the alert.
+  - **Heavy launch bundles are flagged, not blocked (owner's choice).** Agripepe had
+    80.3% bought by 9 wallets in its launch block and still ran 10x, then died. Coins
+    with ≥30% bought or ≥10% still held now get a "🚨 HIGH RISK … fast flip only" line
+    under the name instead of being rejected.
+  - **Bundle check traces pump.fun launches through the bonding-curve account**, whose
+    history is only the launch era — so it works on busy coins that used to fail with
+    "too many trades" (Agripepe: now measured in ~5s).
+
 - **Alert logos prefer DexScreener's copy.** Order: the coin's DexScreener profile
   image → DexScreener's own logo store → the launch-metadata logo via a Pinata IPFS
   gateway. Each is checked to really return an image first; PFP's alert lost its logo
