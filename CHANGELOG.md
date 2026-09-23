@@ -5,6 +5,27 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-09-23
+
+- **Added a launch-bundle filter.** The bot now looks at who bought in a coin's
+  first 2 blocks (free public Solana RPC, or `SOLANA_RPC_URL` if set) and how much
+  of that those wallets still hold. Being bundled isn't a reject by itself —
+  bundled coins still run — it rejects only when launch wallets **still hold ≥10%**
+  (dump waiting to happen) or **bought ≥30%** at launch. 10–30% that's since spread
+  out passes with a ⚠️ on the card. If the check can't finish in 60s the coin is
+  still sent, marked "not checked". Calibrated on the user's winners (HACKA 3%,
+  SHIELD 0%, SGO 0% launch bundles) vs. BOB (21% bought / 12.5% held → -90% within
+  the hour). Card also shows RugCheck's insider count now — informational only,
+  since HACKA had 13 insiders and still ran to 365K.
+- **Fixed top-10 holder check counting the liquidity pool** as a holder (a log line
+  showed "top 10 own 103%"). Pools/bonding curves/lockers are now excluded.
+- **Found: the narrative check has never run.** All 45 alerts in `scanner.log` say
+  "Narrative check skipped" — no `ANTHROPIC_API_KEY` (or `X_BEARER_TOKEN`) is set in
+  `run_scanner.ps1`. Not fixed yet; needs the user's key.
+- **User-labeled winners** (called → peak): HACKA `L2pnNX8e…pump` 80K→365K (still
+  has volume), SHIELD `3i43bRLK…` 143K→397K (since dumped to ~6K), SGO `BTzHfjKZ…`
+  80K→200K (liked for real tech, good X account, working site).
+
 ## 2026-09-22
 
 - **Fixed a real bug: "Sent" in the log didn't mean Telegram actually got the message.**
