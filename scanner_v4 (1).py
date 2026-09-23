@@ -4,7 +4,9 @@ import json
 import os
 import re
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
 import requests
@@ -13,6 +15,10 @@ try:  # optional: only needed for the narrative/tech check
     import anthropic
 except ImportError:
     anthropic = None
+try:  # optional: only needed for the real-time pump.fun launch stream
+    import websocket
+except ImportError:
+    websocket = None
 
 # Coin names can contain characters the Windows log file can't store (e.g. the
 # fancy "𝕏" in "C𝕏"). Without this, printing one raised an error that made the
@@ -48,6 +54,25 @@ MAX_AGE_MINUTES = 60       # lowered from 180 -- being early is the point
 MAX_TOP10_PERCENT = 50     # reject if top 10 holders own more than this %
                            # (pools/bonding curves are excluded from this count)
 CHECK_EVERY = 10           # seconds between checks
+
+# ---- Early discovery ----
+# Besides DexScreener's "new profiles" feed (which only lists a coin once its
+# dev pays for a profile, often minutes after launch), the bot watches brand-new
+# launches and re-checks all of them in bulk every loop; the moment one crosses
+# the market filters it gets the full checks. Launch sources:
+#  - PumpPortal's free real-time stream: every pump.fun coin the second it's
+#    created (needs the websocket-client package).
+#  - GeckoTerminal's new-pools feed: all launchpads, but it can lag ~1-7 min.
+PUMPPORTAL_WS = "wss://pumpportal.fun/api/data"
+NEW_POOL_PAGES = 2          # GeckoTerminal pages per loop (~20 launches each; it 429s past a few)
+WATCH_DROP_AFTER_MIN = 5    # stop watching a coin still under WATCH_MIN_MCAP after this
+WATCH_MIN_MCAP = 7000       # (pump.fun coins start around $4-5K)
+CHECK_WORKERS = 4           # coins fully checked at the same time
+REQUIRE_SOCIALS_FOR_EARLY = True  # early-feed coins need an X or website in
+                                  # their launch metadata (cuts pure junk)
+# Bonding-curve pairs (pump.fun etc.) report no "liquidity" -- the curve itself
+# is the liquidity and the dev can't pull it -- so MIN_LIQUIDITY is skipped there.
+BONDING_CURVE_DEXES = {"pumpfun", "meteoradbc", "bags", "raydiumlaunchlab", "launchlab", "moonshot", "boop"}
 
 # ---- Uptime alerts ----
 # A "still running" ping every HEARTBEAT_MINUTES (0 disables it), plus a
@@ -151,6 +176,9 @@ attempts = {}       # temporary failures per token (rejected after 3)
 handle_owner = {}   # twitter handle -> token that used it first
 site_owner = {}     # website host -> token that used it first
 high_since_seen = {}  # mint -> highest USD price this bot has personally observed
+watch = {}          # mint -> when the new-launch feed first showed it
+early_no_socials = set()  # early-feed coins with no X/website in their metadata
+in_flight = set()   # coins currently being fully checked by a worker
 
 
 def send(text, photo_url=None):
@@ -222,19 +250,29 @@ def security_check(mint):
     if d.get("freezeAuthority"):
         return False, "freeze authority not revoked"
 
-    warnings = 0
-    for risk in d.get("risks") or []:
-        level = risk.get("level")
-        if level == "danger":
-            return False, "RugCheck danger: " + str(risk.get("name"))
-        if level == "warn":
-            warnings += 1
-
     # Liquidity pools / bonding curves show up as "holders" too -- counting
     # them made fresh coins look 100%+ concentrated. Leave them out.
     pools = pool_accounts(d)
-    holders = [h for h in d.get("topHolders") or []
+    all_holders = d.get("topHolders") or []
+    holders = [h for h in all_holders
                if h.get("owner") not in pools and h.get("address") not in pools]
+    biggest_is_pool = bool(all_holders) and (all_holders[0].get("owner") in pools
+                                             or all_holders[0].get("address") in pools)
+
+    warnings = 0
+    for risk in d.get("risks") or []:
+        level = risk.get("level")
+        name = str(risk.get("name"))
+        # On a young bonding-curve coin the curve itself holds 50%+ of supply,
+        # which RugCheck reports as a "single holder". Our own top-10 check
+        # below measures real holders with pools removed, so skip those.
+        if biggest_is_pool and name in ("Single holder ownership", "High holder concentration"):
+            continue
+        if level == "danger":
+            return False, "RugCheck danger: " + name
+        if level == "warn":
+            warnings += 1
+
     top10 = sum(h.get("pct", 0) for h in holders[:10])
     if top10 > MAX_TOP10_PERCENT:
         return False, f"top 10 holders own {top10:.0f}%"
@@ -244,8 +282,10 @@ def security_check(mint):
 
 def pool_accounts(report):
     """Addresses in a RugCheck report that belong to pools/AMMs/bonding
-    curves/lockers rather than real holders."""
-    pools = set((report.get("knownAccounts") or {}).keys())
+    curves/lockers rather than real holders. The creator is labeled in the
+    same list but is very much a real holder, so it's kept."""
+    pools = {addr for addr, acct in (report.get("knownAccounts") or {}).items()
+             if (acct or {}).get("type") != "CREATOR"}
     for m in report.get("markets") or []:
         pools.add(m.get("pubkey"))
         for side in ("liquidityAAccount", "liquidityBAccount"):
@@ -763,7 +803,10 @@ def social_check(mint, name, p, profile, created):
         if ok is False:
             return False, tw
         if ok is None:
-            flags.append(f"Twitter account not verified ({tw})")
+            # Not having an X API key is our limitation, not the coin's --
+            # counting it as a warning punished coins for HAVING an X account.
+            if tw != "no X API key":
+                flags.append(f"Twitter account not verified ({tw})")
             tw = None
     elif problem == "Twitter link is a post/community, not a direct account link":
         flags.append(problem)  # they linked *something*, just not a real account
@@ -894,41 +937,44 @@ def write_heartbeat():
 
 
 # ---------------------------------------------------------------------- card
-def make_card(mint, profile):
-    """Returns (text, image_url) if the token passes every filter, else None."""
-    data = requests.get(
-        f"https://api.dexscreener.com/latest/dex/tokens/{mint}", timeout=10
-    ).json()
-    pairs = [x for x in (data.get("pairs") or []) if x.get("chainId") == "solana"]
+def best_pair(pairs):
+    """The Solana pair with the most liquidity (bonding curves count as 0)."""
+    pairs = [x for x in pairs or [] if x.get("chainId") == "solana"]
     if not pairs:
         return None
+    return max(pairs, key=lambda x: (x.get("liquidity") or {}).get("usd") or 0)
 
-    # Use the pair with the most liquidity
-    p = max(pairs, key=lambda x: (x.get("liquidity") or {}).get("usd", 0))
-    liquidity = (p.get("liquidity") or {}).get("usd", 0)
-    mcap = p.get("marketCap") or 0
-    hour_volume = (p.get("volume") or {}).get("h1", 0)
-    buys = p["txns"]["h1"]["buys"]
-    sells = p["txns"]["h1"]["sells"]
-    vol_5m = (p.get("volume") or {}).get("m5", 0)
-    buys_5m = (p.get("txns") or {}).get("m5", {}).get("buys", 0)
-    sells_5m = (p.get("txns") or {}).get("m5", {}).get("sells", 0)
+
+def passes_market(p):
+    """The cheap market filters (no extra API calls). Returns age in minutes
+    if the pair passes, else None."""
     created = p.get("pairCreatedAt")
-
-    # Quick market filters first (they cost nothing)
     if not created:
         return None
     age_min = (time.time() * 1000 - created) / 60000
     if age_min > MAX_AGE_MINUTES:
         return None
-    if liquidity < MIN_LIQUIDITY or not (MIN_MCAP <= mcap <= MAX_MCAP):
+    liquidity = (p.get("liquidity") or {}).get("usd")
+    mcap = p.get("marketCap") or 0
+    volume = p.get("volume") or {}
+    txns = p.get("txns") or {}
+    hour_volume = volume.get("h1") or 0
+    buys = (txns.get("h1") or {}).get("buys", 0)
+    sells = (txns.get("h1") or {}).get("sells", 0)
+    vol_5m = volume.get("m5") or 0
+    buys_5m = (txns.get("m5") or {}).get("buys", 0)
+    sells_5m = (txns.get("m5") or {}).get("sells", 0)
+
+    on_curve = p.get("dexId") in BONDING_CURVE_DEXES and liquidity is None
+    if not on_curve and (liquidity or 0) < MIN_LIQUIDITY:
+        return None
+    if not (MIN_MCAP <= mcap <= MAX_MCAP):
         return None
     if hour_volume < MIN_HOUR_VOLUME:
         return None
     if hour_volume <= mcap:  # 1h volume must exceed market cap, even if only by $1
         return None
-    ratio = hour_volume / mcap
-    if ratio > MAX_VOL_TO_MCAP:
+    if hour_volume / mcap > MAX_VOL_TO_MCAP:
         return None
     if buys < MIN_HOUR_BUYS or buys <= sells:
         return None
@@ -938,6 +984,138 @@ def make_card(mint, profile):
         return None
     if buys_5m < MIN_5M_BUYS or buys_5m <= sells_5m:
         return None
+    return age_min
+
+
+def discover_new_mints():
+    """Newest Solana launches from GeckoTerminal (listed ~1 min after launch)."""
+    mints = []
+    for page in range(1, NEW_POOL_PAGES + 1):
+        try:
+            r = requests.get("https://api.geckoterminal.com/api/v2/networks/solana/new_pools",
+                             params={"page": page}, timeout=10)
+            if r.status_code != 200:
+                break
+            for pool in r.json().get("data") or []:
+                tid = ((pool.get("relationships") or {}).get("base_token") or {}).get("data", {}).get("id", "")
+                if tid.startswith("solana_"):
+                    mints.append(tid[len("solana_"):])
+        except Exception:
+            break
+    return mints
+
+
+def fetch_pairs_batch(mints):
+    """{mint: best pair} for many tokens at once (DexScreener takes 30 per call)."""
+    by_mint = {}
+    mints = list(mints)
+    for i in range(0, len(mints), 30):
+        try:
+            r = requests.get("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(mints[i:i + 30]),
+                             timeout=10)
+            rows = r.json() if r.status_code == 200 else []
+        except Exception:
+            continue
+        for pair in rows if isinstance(rows, list) else []:
+            by_mint.setdefault(pair["baseToken"]["address"], []).append(pair)
+    return {m: best_pair(ps) for m, ps in by_mint.items() if best_pair(ps)}
+
+
+IPFS_GATEWAYS = ["https://pump.mypinata.cloud/ipfs/", "https://gateway.pinata.cloud/ipfs/", "https://ipfs.io/ipfs/"]
+_metadata_cache = {}
+launch_uri = {}     # mint -> metadata URL, straight from the launch stream
+
+
+def pumpportal_stream():
+    """Background thread: adds every new pump.fun coin to the watchlist the
+    moment it's created. Reconnects forever; never raises."""
+    while True:
+        try:
+            ws = websocket.create_connection(PUMPPORTAL_WS, timeout=30)
+            ws.send(json.dumps({"method": "subscribeNewToken"}))
+            print("Launch stream connected (PumpPortal)")
+            while True:
+                msg = json.loads(ws.recv())
+                mint = msg.get("mint")
+                if mint and msg.get("txType") == "create":
+                    watch.setdefault(mint, time.time())
+                    if msg.get("uri"):
+                        launch_uri[mint] = msg["uri"]
+        except Exception as e:
+            print("Launch stream dropped, reconnecting in 10s:", e)
+            time.sleep(10)
+
+
+def metadata_profile(mint):
+    """For coins without a DexScreener profile yet: reads the socials/description
+    the dev attached at launch (on-chain metadata -> its JSON file), shaped like
+    a DexScreener profile so the rest of the checks can use it unchanged."""
+    if mint in _metadata_cache:
+        return _metadata_cache[mint]
+    content = {}
+    uri = launch_uri.get(mint) or ""
+    if not uri:  # not from the launch stream -> look it up on-chain
+        content = (rpc("getAsset", {"id": mint}) or {}).get("content") or {}
+        uri = content.get("json_uri") or ""
+    meta = {}
+    urls = [IPFS_GATEWAYS[0] + uri.split("/ipfs/", 1)[1]] if "/ipfs/" in uri else [uri] if uri else []
+    if "/ipfs/" in uri:
+        urls += [g + uri.split("/ipfs/", 1)[1] for g in IPFS_GATEWAYS[1:]]
+    for u in urls:
+        try:
+            r = requests.get(u, headers=UA, timeout=6)
+            if r.status_code == 200:
+                meta = r.json()
+                break
+        except Exception:
+            continue
+    ext = meta.get("extensions") if isinstance(meta.get("extensions"), dict) else {}
+    links = []
+    for kind in ("twitter", "website", "telegram"):
+        url = meta.get(kind) or ext.get(kind)
+        if isinstance(url, str) and url.strip():
+            links.append({"type": kind, "url": url.strip()})
+    profile = {
+        "description": meta.get("description") or (content.get("metadata") or {}).get("description") or "",
+        "links": links,
+        "icon": meta.get("image") or (content.get("links") or {}).get("image"),
+    }
+    _metadata_cache[mint] = profile
+    return profile
+
+
+def make_card(mint, profile, p=None, source="profile"):
+    """Returns (text, image_url) if the token passes every filter, else None.
+    p: the token's pair if the caller already fetched it (bulk lookup).
+    source: "profile" (DexScreener profile feed) or "early" (new-launch feed)."""
+    if p is None:
+        data = requests.get(
+            f"https://api.dexscreener.com/latest/dex/tokens/{mint}", timeout=10
+        ).json()
+        p = best_pair(data.get("pairs"))
+        if not p:
+            return None
+
+    # Quick market filters first (they cost nothing)
+    age_min = passes_market(p)
+    if age_min is None:
+        return None
+    liquidity = (p.get("liquidity") or {}).get("usd") or 0
+    mcap = p.get("marketCap") or 0
+    buys = (p.get("txns") or {}).get("h1", {}).get("buys", 0)
+    sells = (p.get("txns") or {}).get("h1", {}).get("sells", 0)
+    vol_5m = (p.get("volume") or {}).get("m5", 0)
+    buys_5m = (p.get("txns") or {}).get("m5", {}).get("buys", 0)
+    sells_5m = (p.get("txns") or {}).get("m5", {}).get("sells", 0)
+    created = p.get("pairCreatedAt")
+
+    # No DexScreener profile yet -> use the socials from its launch metadata.
+    if profile is None:
+        profile = metadata_profile(mint)
+        if REQUIRE_SOCIALS_FOR_EARLY and not any(
+                l["type"] in ("twitter", "website") for l in profile["links"]):
+            early_no_socials.add(mint)
+            return None
 
     name = p["baseToken"]["name"]
     symbol = p["baseToken"]["symbol"]
@@ -1056,13 +1234,13 @@ def make_card(mint, profile):
                        f"still hold <code>{bundle['held_pct']:.1f}%</code> {mark}")
 
     text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
-└ Scanner | {fmt_age(age_min)} old{desc_block}
+└ Scanner | {fmt_age(age_min)} old · {"new-launch feed ⚡" if source == "early" else "DexScreener profile"}{desc_block}
 
 <b>Stats</b>
 ├ USD    <code>${p.get('priceUsd', '?')}</code> ({change}%)
 ├ MC     <code>${mcap:,.0f}</code>
 ├ Vol    <code>${(p.get('volume') or {}).get('h24', 0):,.0f}</code>
-├ LP     <code>${liquidity:,.0f}</code>
+├ LP     {"<code>bonding curve</code>" if not liquidity and p.get("dexId") in BONDING_CURVE_DEXES else f"<code>${liquidity:,.0f}</code>"}
 ├ Sup    <code>{fmt_num(supply)}</code>
 ├ 5M     <code>${vol_5m:,.0f}</code>  🅑{buys_5m} 🅢{sells_5m}
 ├ 1H     {change}%  🅑{buys} 🅢{sells}
@@ -1088,6 +1266,57 @@ def make_card(mint, profile):
     return text, image_url
 
 
+def check_and_send(mint, profile, p, source):
+    """Runs in a worker thread: full checks, then the alert."""
+    try:
+        result = make_card(mint, profile, p, source)
+        if result:
+            text, image_url = result
+            seen.add(mint)
+            if send(text, image_url):
+                print("Sent:", mint, f"({source})")
+            else:
+                print("Delivery NOT confirmed for", mint, "-- see error above")
+    except Exception as e:
+        print(f"Error checking {mint}:", e)
+    finally:
+        in_flight.discard(mint)
+
+
+def scan_once(pool):
+    """One pass: gather candidates from both feeds, bulk-check their market
+    stats, and hand every coin that passes to the worker pool."""
+    now = time.time()
+    profiles = {}
+    try:
+        for t in requests.get("https://api.dexscreener.com/token-profiles/latest/v1", timeout=10).json():
+            if t.get("chainId") == "solana":
+                profiles[t["tokenAddress"]] = t
+    except Exception as e:
+        print("Profile feed error:", e)
+    for mint in discover_new_mints():
+        watch.setdefault(mint, now)
+    for mint in [m for m, t0 in list(watch.items()) if now - t0 > MAX_AGE_MINUTES * 60]:
+        watch.pop(mint, None)
+        launch_uri.pop(mint, None)
+
+    candidates = [m for m in set(profiles) | set(list(watch))
+                  if m not in seen and m not in rejected and m not in in_flight
+                  and not (m in early_no_socials and m not in profiles)]
+    for mint, p in fetch_pairs_batch(candidates).items():
+        if mint in watch and mint not in profiles:
+            age = (now - watch[mint]) / 60
+            if age > WATCH_DROP_AFTER_MIN and (p.get("marketCap") or 0) < WATCH_MIN_MCAP:
+                watch.pop(mint, None)  # still tiny -- stop spending calls on it
+                launch_uri.pop(mint, None)
+                continue
+        if passes_market(p) is None:
+            continue
+        source = "profile" if mint in profiles else "early"
+        in_flight.add(mint)
+        pool.submit(check_and_send, mint, profiles.get(mint), p, source)
+
+
 def main():
     load_state()
     start_time = time.time()
@@ -1100,25 +1329,16 @@ def main():
     write_heartbeat()
     last_heartbeat_sent = start_time
     print("Running... press Ctrl+C to stop.")
+    pool = ThreadPoolExecutor(max_workers=CHECK_WORKERS)
+    if websocket is not None:
+        threading.Thread(target=pumpportal_stream, daemon=True).start()
+    else:
+        print("websocket-client not installed -- real-time launch stream off "
+              "(pip install websocket-client); using GeckoTerminal only")
     try:
         while True:
             try:
-                profiles = requests.get(
-                    "https://api.dexscreener.com/token-profiles/latest/v1", timeout=10
-                ).json()
-                for t in profiles:
-                    mint = t["tokenAddress"]
-                    if t["chainId"] != "solana" or mint in seen or mint in rejected:
-                        continue
-                    result = make_card(mint, t)
-                    if result:
-                        text, image_url = result
-                        seen.add(mint)
-                        if send(text, image_url):
-                            print("Sent:", mint)
-                        else:
-                            print("Delivery NOT confirmed for", mint, "-- see error above")
-                    time.sleep(1)  # stay under rate limits
+                scan_once(pool)
             except Exception as e:
                 print("Error (will retry):", e)
 

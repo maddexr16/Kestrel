@@ -7,6 +7,33 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Catching coins earlier.** Three changes, prompted by STOCKED being called late:
+  - **Fixed: pump.fun coins were invisible until they graduated.** Bonding-curve pairs
+    (pump.fun, Meteora DBC, Bags…) report no "liquidity" on DexScreener, so
+    `MIN_LIQUIDITY` silently blocked every one of them until it moved to a normal pool —
+    usually after most of the early run. The liquidity rule is now skipped on bonding
+    curves (the dev can't pull curve liquidity anyway).
+  - **New launch sources.** Besides the DexScreener paid-profile feed, the bot now
+    watches every new pump.fun coin the second it's created (PumpPortal's free
+    real-time stream; needs `websocket-client`) plus GeckoTerminal's new-pools feed
+    (all launchpads, but lags ~1–7 min). Watched coins are re-checked in bulk every
+    loop (30 per DexScreener call) and dropped if still under $7K after 5 min. Coins
+    found this way read their X/website from launch metadata, and must have at least
+    one (`REQUIRE_SOCIALS_FOR_EARLY`). Cards say which feed found the coin.
+  - **Coins are fully checked in parallel** (4 at a time) instead of one by one, so a
+    slow bundle/narrative check on one coin no longer delays the rest. A full scan pass
+    now takes ~1s instead of minutes.
+  Live 5-min test (sending disabled): early pump.fun coins reached full checks within
+  minutes; two were correctly rejected by the bundle filter (36% / 53% bought at
+  launch). ~37 DexScreener calls/min (limit 300).
+- **Fixed two RugCheck handling bugs found along the way:** the coin's *creator* was
+  being excluded from the top-10 and bundle counts (it's labeled in the same list as
+  pools), and RugCheck's "single holder" danger fired on young bonding-curve coins
+  because the curve itself holds 50%+ — now ignored when the biggest holder is a pool.
+- **Stopped penalizing coins for having an X account.** "Not verified (no X API key)"
+  counted as a warning, so a coin with X + a JS-only site got rejected while a coin
+  with no socials passed. Our missing key no longer counts against the coin.
+
 - **Rebuilt the narrative/tech check** (still off until an `ANTHROPIC_API_KEY` is set).
   Now uses the official `anthropic` library and Claude Opus 5, and gives Claude much
   more to judge: the website's actual text, every linked URL, the logo image, GitHub

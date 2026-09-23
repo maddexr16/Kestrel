@@ -18,10 +18,11 @@ behavior change, a bug fix, a new dataset, a decision. Skip it for pure noise li
 `scanner.log`/`heartbeat.json` refresh with nothing else in the commit.
 
 ## Stack and commands
-- Install: `pip install requests anthropic` (`anthropic` is only needed for the
-  narrative/tech check). The scanner runs as SYSTEM, so on the always-on PC install
-  machine-wide from an elevated prompt: `C:\Python314\python.exe -m pip install
-  --no-user requests anthropic`. Set `ANTHROPIC_API_KEY` (and optionally
+- Install: `pip install requests anthropic websocket-client` (`anthropic` is only
+  needed for the narrative/tech check, `websocket-client` for the real-time pump.fun
+  launch stream; the bot runs without either). The scanner runs as SYSTEM, so on the
+  always-on PC install machine-wide from an elevated prompt: `C:\Python314\python.exe
+  -m pip install --no-user requests anthropic websocket-client`. Set `ANTHROPIC_API_KEY` (and optionally
   `X_BEARER_TOKEN`) in `run_scanner.ps1` to enable the narrative/Twitter checks.
 - Run: `./run_scanner.ps1` (sets `BOT_TOKEN`/`CHAT_ID` and restarts the scanner if
   it crashes). Needs to be **stopped and restarted** after any code change or
