@@ -2,10 +2,17 @@ import html
 import json
 import os
 import re
+import sys
 import time
 from urllib.parse import urlparse
 
 import requests
+
+# Coin names can contain characters the Windows log file can't store (e.g. the
+# fancy "𝕏" in "C𝕏"). Without this, printing one raised an error that made the
+# bot abandon the rest of that batch of coins. Now they print as "?" instead.
+sys.stdout.reconfigure(errors="replace")
+sys.stderr.reconfigure(errors="replace")
 
 # ====== EDIT THESE ======
 # Best practice: set these as environment variables instead of typing them here.

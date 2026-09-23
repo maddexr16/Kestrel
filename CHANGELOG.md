@@ -7,6 +7,10 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Fixed coins being skipped because of fancy characters in a name.** Printing a
+  coin name like "C𝕏" to the log crashed that round, so every coin after it in the
+  batch went unchecked. The log now writes a "?" for characters it can't store.
+
 - **Added a launch-bundle filter.** The bot now looks at who bought in a coin's
   first 2 blocks (free public Solana RPC, or `SOLANA_RPC_URL` if set) and how much
   of that those wallets still hold. Being bundled isn't a reject by itself —
@@ -26,6 +30,14 @@ without reading raw git log. Newest entries at the top. See also
   has volume), SHIELD `3i43bRLK…` 143K→397K (since dumped to ~6K), SGO `BTzHfjKZ…`
   80K→200K (liked for real tech, good X account, working site).
 
+- **Fixed the "was down for X" startup message using a stale timestamp.** Two causes:
+  the running scanner had been up since Sep 21, before the heartbeat code existed,
+  so it never wrote `heartbeat.json` (it restarted at 5:41 PM and now writes it
+  every loop); and `heartbeat.json` was tracked in git, so every pull/branch switch
+  restored an old copy, and both machines shared one timestamp. It's now untracked
+  and gitignored — each machine keeps its own. (Pulling this deletes the file on the
+  other machine once; the bot recreates it, so only that first start skips the
+  "was down" note.)
 - **Bundle check now uses a free Helius RPC endpoint** (key in `scanner_v4 (1).py`,
   override with `SOLANA_RPC_URL`). On the public RPC every live check had timed out
   (60s) so alerts went out as "not checked"; with Helius each finishes in ~5-13s.
