@@ -7,6 +7,11 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Alert logos prefer DexScreener's copy.** Order: the coin's DexScreener profile
+  image → DexScreener's own logo store → the launch-metadata logo via a Pinata IPFS
+  gateway. Each is checked to really return an image first; PFP's alert lost its logo
+  because ipfs.io served Telegram a web page instead of the picture.
+
 - **Catching coins earlier.** Three changes, prompted by STOCKED being called late:
   - **Fixed: pump.fun coins were invisible until they graduated.** Bonding-curve pairs
     (pump.fun, Meteora DBC, Bags…) report no "liquidity" on DexScreener, so

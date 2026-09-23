@@ -625,6 +625,33 @@ VERDICT_TOOL = {
 }
 
 
+def pick_logo(mint, p, profile):
+    """Logo URL for the alert, preferring DexScreener's copy. Every candidate
+    is checked to really return an image -- ipfs.io sometimes serves Telegram
+    an HTML page instead, which made the photo alert fail."""
+    candidates = [
+        (p.get("info") or {}).get("imageUrl"),  # from the coin's DexScreener profile
+        f"https://cdn.dexscreener.com/tokens/solana/{mint}.png?size=lg",  # DexScreener's own copy
+    ]
+    icon = (profile or {}).get("icon") or ""
+    if "/ipfs/" in icon:  # launch-metadata logo: use a gateway that serves the file
+        candidates += [g + icon.split("/ipfs/", 1)[1] for g in IPFS_GATEWAYS]
+    elif icon:
+        candidates.append(icon)
+    for url in candidates:
+        if not url:
+            continue
+        try:
+            r = requests.get(url, headers=UA, timeout=6, stream=True)
+            ok = r.status_code == 200 and r.headers.get("content-type", "").startswith("image/")
+            r.close()
+        except Exception:
+            continue
+        if ok:
+            return url
+    return None
+
+
 def fetch_logo(url):
     """Downloads the token logo for Claude to look at. Returns an image
     content block, or None if there's no usable image."""
@@ -1155,8 +1182,7 @@ def make_card(mint, profile, p=None, source="profile"):
 
     # Narrative check last -- it's the only step that costs real money per
     # call, so it only runs on tokens that already passed everything else.
-    image_url = ((p.get("info") or {}).get("imageUrl")
-                 or (profile or {}).get("icon"))
+    image_url = pick_logo(mint, p, profile)
     market = {"age_min": age_min, "mcap": mcap, "vol_5m": vol_5m,
               "buys_5m": buys_5m, "sells_5m": sells_5m}
     n_ok, narrative = narrative_check(name, symbol, soc, image_url, market)
