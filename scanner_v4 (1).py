@@ -33,6 +33,7 @@ MIN_HOUR_BUYS = 20         # minimum buys in the last hour (lowered from 50 -- a
 MAX_VOL_TO_MCAP = 8        # 1h volume above 8x market cap looks like wash trading
 MAX_AGE_MINUTES = 60       # lowered from 180 -- being early is the point
 MAX_TOP10_PERCENT = 50     # reject if top 10 holders own more than this %
+                           # (pools/bonding curves are excluded from this count)
 CHECK_EVERY = 10           # seconds between checks
 
 # ---- Uptime alerts ----
@@ -48,6 +49,24 @@ HEARTBEAT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heart
 # minutes of trading instead of waiting for an hour of history to build up.
 MIN_5M_VOLUME = 15000       # minimum $ volume in the last 5 minutes
 MIN_5M_BUYS = 15           # minimum buys in the last 5 minutes
+
+# ---- Launch-bundle filter ----
+# Looks at who bought in the coin's very first blocks. Being bundled at launch
+# is NOT a reject on its own -- plenty of bundled coins still run. What gets a
+# coin rejected is the bundle wallets STILL holding a big chunk of supply,
+# i.e. a dump waiting to happen. A bundle that's already spread out is only
+# shown as a warning on the card.
+# The free public RPC works but is slow when rate-limited; set SOLANA_RPC_URL
+# to a free Helius/QuickNode endpoint to make this check much faster.
+SOLANA_RPC_URL = os.environ.get("SOLANA_RPC_URL", "https://api.mainnet-beta.solana.com")
+BUNDLE_LAUNCH_SLOTS = 2         # "launch" = the first 2 blocks the coin traded in
+BUNDLE_MAX_HELD_PCT = 10        # reject if launch wallets still hold >= this % of supply
+BUNDLE_MAX_BOUGHT_PCT = 30      # reject if launch wallets bought >= this %, even if sold
+BUNDLE_WARN_PCT = 10            # show a warning if launch wallets bought >= this %
+# Calibrated 2026-09-23: winners HACKA/SHIELD/SGO had 0-3% launch bundles;
+# BOB (21% bought, 12.5% still held) dumped -90% within the hour.
+BUNDLE_MAX_PAGES = 50           # give up past 50k txns (~0.2s per 1k, so ~10s worst case)
+BUNDLE_TIME_BUDGET = 60         # seconds; if it can't finish, flag it, don't reject
 
 # ---- Narrative filter (needs ANTHROPIC_API_KEY) ----
 NARRATIVE_MIN_SCORE = 60   # 0-100; Claude's score for how attention-grabbing
@@ -180,12 +199,124 @@ def security_check(mint):
         if level == "warn":
             warnings += 1
 
-    holders = d.get("topHolders") or []
+    # Liquidity pools / bonding curves show up as "holders" too -- counting
+    # them made fresh coins look 100%+ concentrated. Leave them out.
+    pools = pool_accounts(d)
+    holders = [h for h in d.get("topHolders") or []
+               if h.get("owner") not in pools and h.get("address") not in pools]
     top10 = sum(h.get("pct", 0) for h in holders[:10])
     if top10 > MAX_TOP10_PERCENT:
         return False, f"top 10 holders own {top10:.0f}%"
 
-    return True, {"top10": top10, "warnings": warnings}
+    return True, {"top10": top10, "warnings": warnings, "report": d}
+
+
+def pool_accounts(report):
+    """Addresses in a RugCheck report that belong to pools/AMMs/bonding
+    curves/lockers rather than real holders."""
+    pools = set((report.get("knownAccounts") or {}).keys())
+    for m in report.get("markets") or []:
+        pools.add(m.get("pubkey"))
+        for side in ("liquidityAAccount", "liquidityBAccount"):
+            acct = m.get(side) or {}
+            pools.add(acct.get("owner"))
+            pools.add(acct.get("pubkey"))
+    pools.discard(None)
+    return pools
+
+
+def rpc(method, params):
+    """One Solana JSON-RPC call with a few backoff retries (the free public
+    endpoint rate-limits hard). Returns the result, or None on failure."""
+    for i in range(5):
+        try:
+            j = requests.post(SOLANA_RPC_URL, json={
+                "jsonrpc": "2.0", "id": 1, "method": method, "params": params,
+            }, timeout=20).json()
+        except Exception:
+            time.sleep(1.5 * (i + 1))
+            continue
+        err = j.get("error")
+        if err:
+            if err.get("code") == 429:  # rate-limited: back off and retry
+                time.sleep(1.5 * (i + 1))
+                continue
+            return None  # a real error won't fix itself on retry
+        return j.get("result")
+    return None
+
+
+def launch_bundle_check(mint, report):
+    """Who bought in the coin's first BUNDLE_LAUNCH_SLOTS blocks, and how much
+    of it they still hold.
+    (True, info) passes (info may carry a warning), (False, reason) rejects,
+    (None, reason) means it couldn't be measured -- the coin is NOT rejected
+    for that, the card just says the bundle check didn't finish."""
+    deadline = time.time() + BUNDLE_TIME_BUDGET
+    token = report.get("token") or {}
+    supply = (token.get("supply") or 0) / 10 ** (token.get("decimals") or 0)
+    if not supply:
+        return None, "no supply info"
+    pools = pool_accounts(report)
+
+    # Signatures come newest-first; page back to the very first one.
+    sigs, before = [], None
+    for _ in range(BUNDLE_MAX_PAGES):
+        params = {"limit": 1000}
+        if before:
+            params["before"] = before
+        page = rpc("getSignaturesForAddress", [mint, params])
+        if page is None:
+            return None, "Solana RPC unavailable"
+        if time.time() > deadline:
+            return None, "bundle check timed out"
+        sigs += page
+        if len(page) < 1000:
+            break
+        before = page[-1]["signature"]
+    else:
+        return None, "too many trades to trace launch"
+    if not sigs:
+        return None, "no trades found"
+
+    first_slot = min(s["slot"] for s in sigs)
+    launch = [s for s in sigs
+              if s["slot"] < first_slot + BUNDLE_LAUNCH_SLOTS and not s.get("err")]
+
+    bought = {}
+    for s in launch[:60]:
+        if time.time() > deadline:
+            return None, "bundle check timed out"
+        tx = rpc("getTransaction", [s["signature"], {
+            "encoding": "jsonParsed", "maxSupportedTransactionVersion": 1}])
+        time.sleep(0.4)  # public RPC 429s after ~10 quick getTransaction calls
+        if not tx:
+            continue
+        meta = tx.get("meta") or {}
+        def balances(key):
+            return {b["owner"]: float(b["uiTokenAmount"]["uiAmount"] or 0)
+                    for b in meta.get(key) or [] if b.get("mint") == mint}
+        pre, post = balances("preTokenBalances"), balances("postTokenBalances")
+        delta = {o: post.get(o, 0) - pre.get(o, 0) for o in set(pre) | set(post)}
+        # A buy means tokens flowed OUT of a pool/curve in the same tx. Freshly
+        # minted supply or the dev adding liquidity has no outflow -> not a buy.
+        if not any(v < 0 for v in delta.values()):
+            continue
+        for owner, v in delta.items():
+            if v > 0 and owner not in pools:
+                bought[owner] = bought.get(owner, 0) + v
+
+    bought_pct = sum(bought.values()) / supply * 100
+    held = {h["owner"]: h.get("pct", 0) for h in report.get("topHolders") or []}
+    held_pct = sum(held.get(o, 0) for o in bought)
+    info = {"wallets": len(bought), "bought_pct": bought_pct, "held_pct": held_pct}
+
+    if held_pct >= BUNDLE_MAX_HELD_PCT:
+        return False, (f"launch bundle: {len(bought)} wallets bought {bought_pct:.0f}% "
+                       f"at launch and still hold {held_pct:.0f}%")
+    if bought_pct >= BUNDLE_MAX_BOUGHT_PCT:
+        return False, f"launch bundle: {len(bought)} wallets bought {bought_pct:.0f}% at launch"
+    return True, info
 
 
 def dex_paid_check(mint):
@@ -607,6 +738,16 @@ def make_card(mint, profile):
         print(f"Skipped {symbol} for now: {info}")
         return None
 
+    # Launch bundle -- reuses the RugCheck report, only runs on coins that
+    # already passed everything above since it's the slowest check.
+    b_ok, bundle = launch_bundle_check(mint, info["report"])
+    if b_ok is False:
+        rejected.add(mint)
+        print(f"Rejected {symbol}: {bundle}")
+        return None
+    if b_ok is None:
+        print(f"Bundle check incomplete for {symbol}: {bundle}")
+
     # Narrative check last -- it's the only step that costs real money per
     # call, so it only runs on tokens that already passed everything else.
     tweets = fetch_recent_tweets((soc["tw"] or {}).get("id")) if soc["tw"] else []
@@ -668,6 +809,15 @@ def make_card(mint, profile):
     else:
         narrative_block = "\n<i>Narrative score unavailable (no Anthropic API key set)</i>\n"
 
+    if b_ok is None:
+        bundle_line = f"❓ not checked ({html.escape(bundle)})"
+    elif bundle["wallets"] == 0:
+        bundle_line = "none at launch ✅"
+    else:
+        mark = "⚠️" if bundle["bought_pct"] >= BUNDLE_WARN_PCT else "✅"
+        bundle_line = (f"{bundle['wallets']} wallets bought <code>{bundle['bought_pct']:.1f}%</code>, "
+                       f"still hold <code>{bundle['held_pct']:.1f}%</code> {mark}")
+
     text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
 └ Scanner | {fmt_age(age_min)} old{desc_block}
 
@@ -689,12 +839,14 @@ def make_card(mint, profile):
 ├ Top 10        <code>{info['top10']:.0f}%</code>
 ├ Mint/Freeze   revoked ✅
 ├ RugCheck warn <code>{info['warnings']}</code>
+├ Insiders      <code>{info['report'].get('graphInsidersDetected') or 0}</code>
+├ Launch bundle {bundle_line}
 └ DEX Paid      {dex_paid}
 
 <a href="{p['url']}">DexScreener</a> • <a href="https://solscan.io/token/{mint}">Solscan</a> • <a href="https://rugcheck.xyz/tokens/{mint}">RugCheck</a> • <a href="https://gmgn.ai/sol/token/{mint}">GMGN</a> • <a href="https://birdeye.so/token/{mint}?chain=solana">Birdeye</a>{trade_row}
 <code>{mint}</code>
 
-<i>No Fresh/Bundler/Sniper/Insider/Dev-holdings data — not available from free APIs. Verify manually before buying.</i>"""
+<i>Bundle = wallets buying in the first 2 blocks. Sniper/Dev-holdings data not included. Verify manually before buying.</i>"""
 
     image_url = ((p.get("info") or {}).get("imageUrl")
                  or (profile or {}).get("icon"))
