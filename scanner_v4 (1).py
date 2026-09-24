@@ -771,6 +771,16 @@ What has worked, based on the bot owner's own winners:
    X @launchdap with ~2,300 followers on day one. -> strong tech: a clever,
    working fix for a pain every trader knows (getting sniped), with the $dap
    token built into the product. Same class as HACKA, STOCKED and ZOP.
+15. Xi The Pooh ($Xi) -- owner: "the best one the bot sent yet", "the narrative is
+   exactly the kind of thing I'm looking for", huge attention and volume fast,
+   "perfect for a 15x quick grab". This check rated it and matched it correctly.
+   Launched within a minute of a Polymarket "JUST IN" post (~2M followers):
+   protesters dressed as Winnie the Pooh in Washington, D.C. during Xi Jinping's
+   state visit. Called ~$23K at 3 minutes old, peaked ~$180K; ~$690K volume in
+   its first hour. -> the best example yet of the news play: breaking news from a
+   huge account, a funny, instantly shareable angle (the old Xi/Pooh meme meets
+   live news), the coin named exactly after it, the post linked, and heavy volume
+   in the first minutes. Flag coins like this.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
@@ -802,6 +812,17 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    idea with no users and no audience. Compare ZOP and launchdap, which were
    live and working on day one with real attention. An idea is not tech. Score
    "coming soon" products low even when the idea sounds clever.
+4. Rare Candy | PokeFi ($CANDY) -- owner: "I do not like this coin at all": bad
+   narrative, no potential, tech not good, not attention-grabbing, no volume.
+   Passed this check. Pitch: "instant USDC loans against graded Pokemon cards".
+   A polished site, but its "live offers" are just cards listed on Collector
+   Crypt, an existing platform, with no sign of its own loans or users. Its X
+   (@rarecandywtf) had 10 followers and 4 posts on a recycled 2010 account.
+   Called ~$20K, never reached 2x, now ~$6K. -> weak: a slick-looking DeFi
+   product site with no users and no audience, and a niche pitch nobody will
+   share. A polished site is not working tech. Real tech winners (HACKA, ZOP,
+   launchdap) showed real usage or real attention right away. With a tiny or
+   recycled X and nothing to talk about, score it low.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
