@@ -7,6 +7,12 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Added Gwojak ($gwojak, `BCKMZZth…`) to the owner's bad list: "a scam coin".** Alerted
+  at ~$39K. Its only social was a two-word X reply ("gwojak") from the @wojakcto community
+  account to a random user; the coin launched 2 minutes later to look endorsed. No site, no
+  description, and ~1,100 holders nearly all at the same ~0.3% on only ~$40K volume (looks
+  manufactured). The prompt now tells Claude this fake news play is not a CHONK/JOLLY-style
+  real news coin.
 - **Added Zop ($ZOP, `5WpdKV43…`) to the owner's winners.** Called by the bot at ~$58K, did 6x
   (~$350K). Owner: good tech, legit, creative, good volume, verified X, "the type of coins I'm
   looking forward to that succeed". A live app (zop.family): launch a Claude-powered AI
