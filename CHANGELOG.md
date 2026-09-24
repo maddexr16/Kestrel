@@ -7,6 +7,27 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **New: "🎯 Looks like a past winner: $X" line on alerts** (owner's request: flag only the
+  coins with a real chance of running like the owner's own winners, and rarely, so seeing it
+  often means it's broken). The narrative check now also says which winner, if any, a coin
+  closely matches and why, with instructions to answer "none" on roughly 9 in 10 coins or
+  more. Only tickers actually in the winners list count. The hourly 💓 heartbeat now shows
+  "winner matches: N of M alerts since start", so the rate is easy to watch.
+  **Needs `ANTHROPIC_API_KEY`**, like the rest of the narrative check (still off). Until
+  then the heartbeat says "off".
+  - **Why not a stats-based match:** first tested a no-API version that compared each alert's
+    market cap, age, 5-minute and 1-hour volume, and 5-minute price climb against the
+    winners at their call time, on the bot's last 137 alerts (minute history from pump.fun's
+    candle API). Alerts that looked like winners did no better than the rest (median peak
+    1.4x either way). None of those numbers changed the odds of a 3x (~20% overall), since
+    every alert already passed the same volume filters. What separated the winners was the
+    narrative, so the match lives in the narrative check.
+  - **Winners list grew** with the coins the owner had labeled but that weren't written in
+    yet: Agripepe, NPCs ($NPC, `7GUnr7kr…`), POLAR (`3MPMS79f…`), Baryx ($BYX), plus
+    **Jolly ($JOLLY, `B2udtJeS…`)**, today's news coin: named after Meta's new AI mascot,
+    launched ~1 min after Mashable's post about it, linked the post, ~$360K volume in its
+    first hour, called ~$27K and peaked ~$100K (owner caught a 3x). Second CHONK-style
+    news play.
 - **The bot now replies to its own alerts when a coin does 2x, 3x, 4x, …** (owner's
   request). It remembers each alert's market cap. Every ~10s loop it checks the called
   coins' current market cap and replies under the original alert the first time the coin
