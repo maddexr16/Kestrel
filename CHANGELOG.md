@@ -7,6 +7,28 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Added Pickz.Fun ($PICKZ, `ANGDgBZc…`) to the owner's bad list:** little volume or
+  attention, didn't perform. It was the first coin to pass the newly enabled narrative check.
+  "Humans vs AI NFL pick'em, coming soon", 64 X followers after a year, no live product.
+  Called ~$56K after it had already peaked at ~$140K, now ~$35K. Lesson written in: a
+  "coming soon" idea is not tech; ZOP and launchdap were live with real attention on day one.
+- **Added launchdap ($dap, `8LHgAXXP…`) to the owner's winners:** "good tech", huge
+  volume, lots of attention. Called ~$88K, peaked ~$465K, ~$1.2M first-hour volume. A
+  working "backwards launchpad" (buyers queue first, coin created and bought in one
+  transaction, dev last, so no snipers), with full docs and an on-chain program.
+- **Narrative check turned on** (Anthropic API key added to `run_scanner.ps1` on the
+  always-on PC; not committed). Two fixes from its first live coins:
+  - **Logos labeled with the wrong image type broke the whole check.** gmgn.ai served a JPEG
+    labeled `image/webp`, the API refused it (400), and the coin went out unchecked. The
+    image type is now read from the file's own bytes.
+  - **First winner match was a false alarm, now fixed.** "Anonymous Kangaroo" linked an
+    @Zcash post and Claude called it CHONK-like without being able to read the post, which
+    only said "The fight that made Zcash possible". The coin fell 34% in its first hour.
+    Claude can't open x.com, so the bot now fetches the text of any linked X post (author,
+    followers, time, likes/views, text) through fxtwitter's free API and hands it over. The
+    rules now say a news match needs the news confirmed to be about the coin's exact
+    subject, otherwise "none". Re-run: 12/100, no match.
+  - Measured cost: ~$0.12 per checked coin (Opus 5, 3 web searches); 8–160 s per check.
 - **Added Louis ($LOUIS, `0x7e84eee1…`) to the owner's winners:** a Meta-related news coin
   with a linked X post, ~$675K volume in its first hour, peaked ~$125-165K. Owner wants coins
   like this found around $50K. **It's on Robinhood Chain, not Solana**, so the scanner

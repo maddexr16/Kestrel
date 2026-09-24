@@ -629,6 +629,32 @@ def check_twitter(handle):
     }
 
 
+def linked_posts(links, limit=3):
+    """Text of X posts the coin links to (news coins often link only the post
+    they're named after). Claude can't open x.com itself, so without this it
+    was guessing what the post said. Uses fxtwitter's free public API; posts it
+    can't read are skipped."""
+    out = []
+    for url in links:
+        m = re.search(r"(?:x|twitter)\.com/(\w+)/status/(\d+)", url)
+        if not m or len(out) >= limit:
+            continue
+        try:
+            t = requests.get(f"https://api.fxtwitter.com/{m.group(1)}/status/{m.group(2)}",
+                             headers=UA, timeout=10).json().get("tweet") or {}
+        except Exception:
+            continue
+        if not t.get("text") and not t.get("media"):
+            continue
+        a = t.get("author") or {}
+        media = ", ".join(x.get("type", "") for x in ((t.get("media") or {}).get("all") or []))
+        out.append(f"@{a.get('screen_name', '?')} ({a.get('followers', 0):,} followers), "
+                   f"posted {t.get('created_at', '?')}, {t.get('likes', 0)} likes / {t.get('views') or 0} views"
+                   + (f", attached: {media}" if media else "")
+                   + f"\n  \"{(t.get('text') or '(no text)')[:600]}\"")
+    return out
+
+
 def fetch_recent_tweets(user_id, limit=NARRATIVE_MAX_TWEETS):
     """Returns a list of recent tweet texts for narrative scoring, or [] if
     unavailable. Best-effort -- never blocks a token on its own."""
@@ -736,6 +762,15 @@ What has worked, based on the bot owner's own winners:
    is in the news, e.g. during a keynote or launch event, a coin named exactly
    after a fresh, specific thing it just announced, with the source post linked,
    is the strongest news play.
+14. launchdap ($dap) -- owner: "good tech", huge volume, "a lot of attention".
+   Called ~$88K, peaked ~$465K (~5x), ~$1.2M volume in its first hour. Live app
+   at launchdap.io, "the launchpad, backwards": buyers queue SOL for a coin that
+   doesn't exist yet, and when the timer ends the coin is created on pump.fun
+   and bought for the whole queue in one transaction, with the dev last. That
+   cuts out snipers and bundlers. Full docs with an on-chain program reference,
+   X @launchdap with ~2,300 followers on day one. -> strong tech: a clever,
+   working fix for a pain every trader knows (getting sniped), with the $dap
+   token built into the product. Same class as HACKA, STOCKED and ZOP.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
@@ -759,6 +794,14 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    an official account or a big outlet, about the exact thing the coin is named
    after. A throwaway reply, a random user's post, or a big account merely
    saying the word doesn't count.
+3. Pickz.Fun ($PICKZ) -- owner: not much volume or attention, didn't perform.
+   Passed this check when it was first switched on. X @pickzfun: "Humans vs AI
+   Weekly NFL Pick'em Contest Coming Soon", only 64 followers after a year, no
+   live product. Called ~$56K at 29 minutes old, after it had already peaked at
+   ~$140K. Bounced to ~$91K, then fell to ~$35K. -> weak: a "coming soon" product
+   idea with no users and no audience. Compare ZOP and launchdap, which were
+   live and working on day one with real attention. An idea is not tech. Score
+   "coming soon" products low even when the idea sounds clever.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
@@ -780,6 +823,13 @@ owner will judge this flag by how rarely it fires. If it shows up on most
 alerts they'll know it's broken. Expect "none" on the large majority of coins,
 roughly 9 in 10 or more. When unsure, answer "none". Never name a winner for a
 coin that matches a "has NOT worked" pattern or has a serious red flag.
+For a news match (CHONK/JOLLY/LOUIS) you must have confirmed that the news
+really is about the exact thing the coin is named after: the fetched post text,
+or a search result. A post from a big account on some other topic doesn't count.
+If you couldn't confirm it, or you list "unverified" as a red flag, the answer
+is "none". (Example: "Anonymous Kangaroo" linked an @Zcash post that only said
+"The fight that made Zcash possible". Nothing about a kangaroo, so no match. It
+fell 34% in its first hour.)
 
 When you're done researching, call report_verdict exactly once."""
 
@@ -853,8 +903,21 @@ def fetch_logo(url):
         r = requests.get(url, headers=UA, timeout=10)
     except Exception:
         return None
-    kind = r.headers.get("content-type", "").split(";")[0].strip().lower()
-    if r.status_code != 200 or kind not in ("image/png", "image/jpeg", "image/gif", "image/webp"):
+    # Go by the file's own first bytes, not the server's label: some hosts
+    # (e.g. gmgn.ai) serve JPEGs labeled image/webp, and the API rejects a
+    # mismatch with a 400, which lost the whole narrative check.
+    data = r.content
+    if data.startswith(b"\x89PNG"):
+        kind = "image/png"
+    elif data.startswith(b"\xff\xd8\xff"):
+        kind = "image/jpeg"
+    elif data.startswith(b"GIF8"):
+        kind = "image/gif"
+    elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        kind = "image/webp"
+    else:
+        kind = None
+    if r.status_code != 200 or not kind:
         return None
     if len(r.content) > 4_000_000:
         return None
@@ -913,6 +976,10 @@ def narrative_check(name, symbol, soc, image_url, market):
     if tweets:
         lines.append("Recent posts:\n" + "\n".join(f"- {t}" for t in tweets))
     lines.append("Links: " + (", ".join(soc.get("links") or []) or "none"))
+    posts = linked_posts(soc.get("links") or [])
+    if posts:
+        lines.append("Linked X posts (fetched for you -- this is exactly what they say):\n"
+                     + "\n".join(f"- {x}" for x in posts))
     gh = github_facts(soc.get("links") or [])
     if gh:
         lines.append("GitHub: " + "; ".join(gh))
