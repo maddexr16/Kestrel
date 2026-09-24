@@ -7,6 +7,15 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Added "number go up" ($up, `J8xTWu6r…`) to the owner's winners** in the narrative
+  instructions: classic NGU crypto meme, the one of ~20 same-name launches that held
+  volume; curve $16K–56K, graduated ~$60K, ~$300K within minutes. Owner wanted it
+  called before $90K. The bot **rejected it twice as a "copy of an older token"** (a
+  July 16 "number go up" still has ~$13K liquidity), so it could never have been
+  called. **Warning:** the website it lists (aktionary.com) is a wallet-drainer "airdrop,
+  connect your wallet" page disguised with look-alike letters that slipped past the
+  scam-phrase check; the example tells Claude to treat such sites as a red flag.
+
 - **5-minute volume must show the coin still has room to run** (owner's request; the
   only filter change on top of the pre-Agripepe state). Besides the existing $15K
   minimum, the last 5 minutes must be ≥25% of market cap (a flat $15K meant nothing on
