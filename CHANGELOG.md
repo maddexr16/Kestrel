@@ -7,6 +7,14 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Reverted to the pre-Agripepe scanner (owner's call).** `scanner_v4 (1).py` is
+  restored byte-for-byte to commit `566a7bd` (the state when the owner sent the
+  Agripepe address), which keeps the DexScreener-logo change (#31). Undone from #32:
+  HIGH RISK labels instead of rejecting heavy bundles, alert-first/narrative-after,
+  the young-coin 5-minute volume rule, and bonding-curve bundle tracing. The bundle
+  filter rejects again at ≥30% bought or ≥10% still held. The #33 rug guards (built
+  on #32) were not merged. The entries below describing #32 are kept as history.
+
 - **Faster alerts, prompted by Agripepe** (`AyYcWNth…pump`): launched 18:24:55,
   filled its pump.fun curve in 8s, ~$48K at 18:25, $99K at 18:26, peaked $539K at
   18:51, now ~$3K. The bot alerted around $110–180K; the owner wanted ~$50K.
