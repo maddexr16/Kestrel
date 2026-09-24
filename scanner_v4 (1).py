@@ -717,6 +717,15 @@ What has worked, based on the bot owner's own winners:
    4 minutes old, peaked ~$100K. -> second confirmed CHONK-style news play: a
    fresh post from a big outlet or official account, the coin named exactly
    after the thing in it, the post linked, and heavy volume in the first minutes.
+12. Zop ($ZOP) -- owner: "good tech", "legit", "creative", good volume, verified
+   X -- "the type of coins I'm looking forward to that succeed". Did 6x from the
+   bot's call (~$58K -> ~$350K). Live app at zop.family: launch your own AI
+   trading agent (Claude-powered) that trades stonkfun coins on Solana from its
+   own wallet and posts every buy/sell with its reasoning to a public social
+   feed; the site shows the feed working. X @zopfamily, verified. -> the
+   owner's favorite kind of coin: a creative, working product riding a hot theme
+   (AI agents), with real socials and strong volume. Same class as SGO, HACKA
+   and STOCKED.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the

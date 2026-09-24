@@ -7,6 +7,12 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Added Zop ($ZOP, `5WpdKV43…`) to the owner's winners.** Called by the bot at ~$58K, did 6x
+  (~$350K). Owner: good tech, legit, creative, good volume, verified X, "the type of coins I'm
+  looking forward to that succeed". A live app (zop.family): launch a Claude-powered AI
+  trading agent that trades stonkfun coins and posts every trade to a public feed. Same class
+  as SGO/HACKA/STOCKED: a creative, working product on a hot theme. It also feeds the
+  winner-match flag.
 - **New: "🎯 Looks like a past winner: $X" line on alerts** (owner's request: flag only the
   coins with a real chance of running like the owner's own winners, and rarely, so seeing it
   often means it's broken). The narrative check now also says which winner, if any, a coin
