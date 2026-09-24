@@ -7,6 +7,19 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **No coins that FOMO would warn about** (owner, after SLABS showed "Few holders",
+  "Low liquidity: pre-bonded" and "Unverified token" on FOMO). Now:
+  - **No alerts while a coin is still on its bonding curve** (FOMO flags every
+    pre-bonded coin). Curve coins stay on the watchlist and get alerted once they
+    graduate with ≥$10K liquidity — so pump.fun coins are now called after graduating
+    (~$55–70K), not on the curve. All six "(early)" alerts since the last restart,
+    SLABS included, were still on the curve.
+  - **At least 200 holders** (FOMO doesn't publish its cutoff; SLABS had 73). Too few is
+    "check again in a minute", not a permanent reject.
+  - **No single wallet at 15%+** — FOMO's own published warning level.
+  - FOMO's "Unverified token" (its manual approval) can't be checked from here.
+  Live 4-min test: 0 alerts (none graduated with enough volume in that window).
+
 - **Sharing a name with an older coin no longer blocks a coin** (owner: let it through
   if it has volume, is trending, the top 10 isn't crazy, and it isn't bundled enough to
   get nuked). Those conditions are exactly the existing volume/5-minute, top-10 and
