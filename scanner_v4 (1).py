@@ -181,53 +181,90 @@ early_no_socials = set()  # early-feed coins with no X/website in their metadata
 in_flight = set()   # coins currently being fully checked by a worker
 
 
-def send(text, photo_url=None):
-    """Sends a text card, or a photo with the card as its caption when the
-    token has an image (matches the look of the reference bot).
-    Returns True if Telegram actually confirmed delivery, False otherwise --
-    callers should not assume a call to this function means the message
-    landed, since network/proxy layers between here and Telegram can return
-    a response without ever really delivering anything."""
-    if photo_url:
-        try:
-            r = requests.post(
-                f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto",
-                json={
-                    "chat_id": CHAT_ID,
-                    "photo": photo_url,
-                    "caption": text,
-                    "parse_mode": "HTML",
-                },
-                timeout=15,
-            )
-        except Exception as e:
-            print("sendPhoto request failed:", e)
-            r = None
-        if r is not None and r.status_code == 200 and r.json().get("ok"):
-            return True
-        print("sendPhoto did not confirm delivery:",
-              r.status_code if r is not None else "no response", "-",
-              (r.text[:300] if r is not None else "n/a"))
-        # Bad/broken image URL -> fall back to a plain text card instead of
-        # silently dropping the alert.
+CAPTION_LIMIT = 1024  # Telegram's max photo caption (visible characters)
+
+
+def tg_len(text):
+    """Caption length the way Telegram counts it: visible text, UTF-16 units."""
+    visible = html.unescape(re.sub(r"<[^>]+>", "", text))
+    return len(visible.encode("utf-16-le")) // 2
+
+
+def fit_caption(text):
+    """Makes the card fit a photo caption. Drops the least important parts
+    first (footer note, description, warning flags); if it's still too long,
+    splits it at a line break and returns the remainder for a reply.
+    Returns (caption, rest_or_None)."""
+    if tg_len(text) <= CAPTION_LIMIT:
+        return text, None
+    trims = [
+        r"\n\n<i>[^\n]*</i>$",                     # footer note at the very end
+        r"\n<i>[^\n]*</i>(?=\n\n<b>Stats</b>)",      # description under the title
+        r"\n<b>Flags</b>(?:\n⚠️[^\n]*)+",            # warning flags block
+    ]
+    for pattern in trims:
+        text = re.sub(pattern, "", text, count=1)
+        if tg_len(text) <= CAPTION_LIMIT:
+            return text, None
+    lines, caption = text.split("\n"), []
+    while lines and tg_len("\n".join(caption + [lines[0]])) <= CAPTION_LIMIT:
+        caption.append(lines.pop(0))
+    return "\n".join(caption), "\n".join(lines).strip() or None
+
+
+def download_image(url):
+    """(bytes, mime) for an image URL, or None. The bot uploads the logo
+    itself instead of handing Telegram a link -- Telegram's servers sometimes
+    can't fetch from the image host ("failed to get HTTP URL content")."""
     try:
-        r = requests.post(
-            f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
-            json={
-                "chat_id": CHAT_ID,
-                "text": text,
-                "parse_mode": "HTML",
-                "disable_web_page_preview": True,
-            },
-            timeout=10,
-        )
+        r = requests.get(url, headers=UA, timeout=10)
+    except Exception:
+        return None
+    mime = r.headers.get("content-type", "").split(";")[0].strip().lower()
+    if r.status_code != 200 or not mime.startswith("image/") or len(r.content) > 9_000_000:
+        return None
+    return r.content, mime
+
+
+def _telegram(method, **kw):
+    try:
+        r = requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/{method}", timeout=20, **kw)
     except Exception as e:
-        print("sendMessage request failed:", e)
-        return False
+        print(f"{method} request failed:", e)
+        return None
     if r.status_code == 200 and r.json().get("ok"):
-        return True
-    print("sendMessage did not confirm delivery:", r.status_code, "-", r.text[:300])
-    return False
+        return r.json()["result"]
+    print(f"{method} did not confirm delivery:", r.status_code, "-", r.text[:300])
+    return None
+
+
+def send(text, photo_url=None):
+    """Sends an alert. With a logo, it's always a photo: the bot downloads the
+    image and uploads it (falling back to letting Telegram fetch the URL),
+    with the card as the caption -- trimmed to fit, or continued in a reply
+    right under the photo if it's too long.
+    Returns True only if Telegram actually confirmed delivery -- callers
+    should not assume a call to this function means the message landed."""
+    if photo_url:
+        caption, rest = fit_caption(text)
+        base = {"chat_id": CHAT_ID, "caption": caption, "parse_mode": "HTML"}
+        img = download_image(photo_url)
+        msg = None
+        if img:
+            ext = img[1].split("/")[-1].replace("jpeg", "jpg")
+            msg = _telegram("sendPhoto", data=base, files={"photo": (f"logo.{ext}", img[0], img[1])})
+        if msg is None:  # upload failed (odd format?) -> let Telegram fetch it
+            msg = _telegram("sendPhoto", json=dict(base, photo=photo_url))
+        if msg is not None:
+            if rest:
+                _telegram("sendMessage", json={
+                    "chat_id": CHAT_ID, "text": rest, "parse_mode": "HTML",
+                    "reply_to_message_id": msg["message_id"], "disable_web_page_preview": True})
+            return True
+        # No photo possible -> never drop the alert, send it as text.
+    return _telegram("sendMessage", json={
+        "chat_id": CHAT_ID, "text": text, "parse_mode": "HTML",
+        "disable_web_page_preview": True}) is not None
 
 
 # ---------------------------------------------------------------- security
