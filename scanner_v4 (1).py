@@ -88,6 +88,11 @@ BONDING_CURVE_DEXES = {"pumpfun", "meteoradbc", "bags", "raydiumlaunchlab", "lau
 # stop message on a clean shutdown (Ctrl+C). The gap detection survives
 # crashes/reboots/sleep because it's based on a timestamp file, not memory.
 HEARTBEAT_MINUTES = 60
+# Multiple alerts: after the bot calls a coin, it replies to that alert each
+# time the market cap reaches a new whole multiple of the called market cap
+# (2x, 3x, 4x, ...). Checked every loop with the other DexScreener lookups;
+# a spike that starts and ends between two checks (~10s) can be missed.
+MULTIPLE_TRACK_HOURS = 72  # stop watching a called coin after this long
 HEARTBEAT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heartbeat.json")
 
 # ---- Early / 5-minute filters ----
@@ -195,6 +200,7 @@ watch = {}          # mint -> when the new-launch feed first showed it
 early_no_socials = set()  # early-feed coins with no X/website in their metadata
 in_flight = set()   # coins currently being fully checked by a worker
 retry_at = {}       # mint -> don't recheck before this time (e.g. too few holders yet)
+called = {}         # mint -> {mcap, msg_id, symbol, at, best}: alerts to follow for 2x/3x/...
 
 
 CAPTION_LIMIT = 1024  # Telegram's max photo caption (visible characters)
@@ -259,8 +265,9 @@ def send(text, photo_url=None):
     image and uploads it (falling back to letting Telegram fetch the URL),
     with the card as the caption -- trimmed to fit, or continued in a reply
     right under the photo if it's too long.
-    Returns True only if Telegram actually confirmed delivery -- callers
-    should not assume a call to this function means the message landed."""
+    Returns the alert's message id only if Telegram actually confirmed
+    delivery (None otherwise) -- callers should not assume a call to this
+    function means the message landed."""
     if photo_url:
         caption, rest = fit_caption(text)
         base = {"chat_id": CHAT_ID, "caption": caption, "parse_mode": "HTML"}
@@ -276,11 +283,40 @@ def send(text, photo_url=None):
                 _telegram("sendMessage", json={
                     "chat_id": CHAT_ID, "text": rest, "parse_mode": "HTML",
                     "reply_to_message_id": msg["message_id"], "disable_web_page_preview": True})
-            return True
+            return msg["message_id"]
         # No photo possible -> never drop the alert, send it as text.
-    return _telegram("sendMessage", json={
+    msg = _telegram("sendMessage", json={
         "chat_id": CHAT_ID, "text": text, "parse_mode": "HTML",
-        "disable_web_page_preview": True}) is not None
+        "disable_web_page_preview": True})
+    return msg["message_id"] if msg else None
+
+
+def check_multiples():
+    """Replies to a called coin's alert when its market cap reaches a new
+    whole multiple of the market cap it was called at. If it jumps several
+    levels between checks (2x -> 4x), only the highest one is posted."""
+    now = time.time()
+    for mint in [m for m, c in list(called.items()) if now - c["at"] > MULTIPLE_TRACK_HOURS * 3600]:
+        called.pop(mint, None)
+    if not called:
+        return
+    for mint, p in fetch_pairs_batch(list(called)).items():
+        c = called.get(mint)
+        mcap = p.get("marketCap") or 0
+        if not c or not c["mcap"] or not mcap:
+            continue
+        multiple = int(mcap // c["mcap"])
+        if multiple < 2 or multiple <= c["best"]:
+            continue
+        text = (f"🚀 <b>${html.escape(c['symbol'])}</b> did <b>{multiple}x</b> since the call\n"
+                f"${fmt_num(c['mcap'])} → ${fmt_num(mcap)} in {fmt_duration(now - c['at'])}")
+        msg = _telegram("sendMessage", json={
+            "chat_id": CHAT_ID, "text": text, "parse_mode": "HTML",
+            "reply_to_message_id": c["msg_id"], "allow_sending_without_reply": True,
+            "disable_web_page_preview": True})
+        if msg:
+            c["best"] = multiple
+            print(f"Multiple: {c['symbol']} {multiple}x ({mint})")
 
 
 # ---------------------------------------------------------------- security
@@ -1007,7 +1043,8 @@ def read_last_heartbeat():
 
 
 def load_state():
-    """Restore seen/rejected from the last run, dropping expired entries."""
+    """Restore seen/rejected (and called coins still being followed for
+    2x/3x replies) from the last run, dropping expired entries."""
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             d = json.load(f)
@@ -1019,6 +1056,7 @@ def load_state():
             if ts >= cutoff:
                 target.add(mint)
                 _state_times[mint] = ts
+    called.update(d.get("called") or {})
 
 
 def save_state():
@@ -1035,7 +1073,8 @@ def save_state():
         tmp = STATE_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"seen": {m: _state_times[m] for m in seen},
-                       "rejected": {m: _state_times[m] for m in rejected}}, f)
+                       "rejected": {m: _state_times[m] for m in rejected},
+                       "called": dict(called)}, f)
         os.replace(tmp, STATE_FILE)  # never leave a half-written file behind
     except Exception:
         pass
@@ -1396,8 +1435,12 @@ def check_and_send(mint, profile, p, source):
         if result:
             text, image_url = result
             seen.add(mint)
-            if send(text, image_url):
+            msg_id = send(text, image_url)
+            if msg_id:
                 print("Sent:", mint, f"({source})")
+                called[mint] = {"mcap": p.get("marketCap") or 0, "msg_id": msg_id,
+                                "symbol": (p.get("baseToken") or {}).get("symbol") or "?",
+                                "at": time.time(), "best": 1}
             else:
                 print("Delivery NOT confirmed for", mint, "-- see error above")
     except Exception as e:
@@ -1465,6 +1508,10 @@ def main():
                 scan_once(pool)
             except Exception as e:
                 print("Error (will retry):", e)
+            try:
+                check_multiples()
+            except Exception as e:
+                print("Multiple check error:", e)
 
             write_heartbeat()  # cheap local write every loop -- no network call
             save_state()
