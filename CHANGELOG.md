@@ -7,6 +7,14 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Started an owner-labeled "bad narrative" list** in the narrative check's
+  instructions, alongside the winners list. First entry: The FomoPay
+  (`4GjpLDMZ…pump`) — "terrible narrative", borrows the FOMO app's name with no
+  product and only 1 holder on FOMO → pattern: name-jacking a known app/brand without
+  substance. The owner is labeling coins to teach narrative taste; a FOMO-holders
+  filter was considered and explicitly not wanted. Takes effect once an
+  `ANTHROPIC_API_KEY` is set (the narrative check is still off).
+
 - **Reverted to the pre-Agripepe scanner (owner's call).** `scanner_v4 (1).py` is
   restored byte-for-byte to commit `566a7bd` (the state when the owner sent the
   Agripepe address), which keeps the DexScreener-logo change (#31). Undone from #32:
