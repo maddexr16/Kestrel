@@ -7,6 +7,13 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Added Honky Chonk Beardonkadonk ($CHONK, `5pSEZw1i…`) to the owner's winners** in
+  the narrative instructions. The bot alerted it early; owner: "really good", legit, a
+  quick in-and-out scalp. A news coin named after a bear from a National Park Service
+  post (via @Interior), launched ~8 min after the post and linked straight to it. It
+  did ~$520K volume in its first hour and reached ~$150K market cap. Pattern: a fresh
+  official or viral post, the coin named exactly after it, the post linked, and strong
+  early volume. That makes a good scalp, not a hold.
 - **Curve coins allowed again** (owner's call, after liking Baryx `GNAgBwuw…pump`: still on
   its pump.fun curve, 463 holders, biggest wallet 4%, 1.8% launch bundle). Curve coins
   still need 75+ holders and no wallet at 15%+; FOMO will show "pre-bonded" on them.
