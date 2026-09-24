@@ -627,6 +627,15 @@ What has worked, based on the bot owner's own winners:
    with no substance to hold it; decent at best, flag the thin substance.
 4. Stocked ($STOCKED) -- launched ~$39K, hit $355K in 16 minutes. Site + X with a
    product the owner called "good and valuable tech". -> strong.
+5. number go up ($up) -- owner: "a good coin", wanted it called before $90K. Pure
+   meme: "number go up" (NGU) is a classic, instantly gettable crypto in-joke with a
+   perfect ticker. ~20 coins with the same name launched that night; this one held
+   volume on its pump.fun curve ($16K-56K), graduated at ~$60K and hit ~$300K within
+   minutes. -> strong meme. Don't mark a famous meme phrase down just because other
+   coins share the name -- judge which one is carrying the volume. CAUTION: its
+   website was a wallet-drainer "airdrop, connect your wallet" page; the meme
+   carried it despite that. Always list a "connect your wallet / airdrop" site as a
+   red flag, never as a plus.
 
 What has NOT worked -- coins the owner labeled bad (score these patterns low):
 1. The FomoPay ($FomoPay) -- owner: "terrible narrative". It just borrows the
