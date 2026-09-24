@@ -657,6 +657,11 @@ What has worked, based on the bot owner's own winners:
    spawns an "NPC" -- an AI trading agent that trades on its own, posts callouts on
    pump.fun and ranks on a leaderboard (site wenpc.family + real X account).
    -> strong: famous meme + working AI-agent tech fed by the token's own fees.
+7. POLAR ($POLAR) -- owner: "good, would be better if called earlier". Ground up
+   its pump.fun curve for 35 minutes ($6K -> $47K) on steady small buys, graduated
+   at ~$47K and doubled to ~$97K within 5 minutes. Only an X account, no website.
+   -> decent: a clean, simple animal meme with steady organic buying; the slow,
+   unbundled curve grind was the strength.
 
 What has NOT worked -- coins the owner labeled bad (score these patterns low):
 1. The FomoPay ($FomoPay) -- owner: "terrible narrative". It just borrows the
@@ -1052,11 +1057,19 @@ def write_heartbeat():
 
 # ---------------------------------------------------------------------- card
 def best_pair(pairs):
-    """The Solana pair with the most liquidity (bonding curves count as 0)."""
+    """The Solana pair with the most liquidity (bonding curves count as 0).
+    Its 1h volume is replaced by the coin's 1h volume across ALL its pairs:
+    DexScreener counts each pool separately, so a coin that just graduated off
+    pump.fun looked like it had only a few minutes of volume and failed
+    "1h volume > market cap" (POLAR: ~$19K in the new pool vs ~$69K overall at
+    $53K, so it was called ~25 min later at ~$75K)."""
     pairs = [x for x in pairs or [] if x.get("chainId") == "solana"]
     if not pairs:
         return None
-    return max(pairs, key=lambda x: (x.get("liquidity") or {}).get("usd") or 0)
+    best = dict(max(pairs, key=lambda x: (x.get("liquidity") or {}).get("usd") or 0))
+    best["volume"] = dict(best.get("volume") or {},
+                          h1=sum((x.get("volume") or {}).get("h1") or 0 for x in pairs))
+    return best
 
 
 def passes_market(p):

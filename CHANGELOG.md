@@ -7,6 +7,14 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Fixed: freshly graduated coins were called late.** DexScreener counts volume per
+  pool, so right after a pump.fun coin graduates its new pool shows only a few
+  minutes of "1h volume" and failed "1h volume > market cap". The rule now uses the
+  coin's 1h volume across all its pools. POLAR (`3MPMS79f…pump`): at 01:21 (~$53K) it
+  had ~$69K total vs ~$19K in the new pool → now passes then, instead of ~25 min later
+  at ~$75K. Rule strictness unchanged.
+- **Added POLAR to the owner's winners** ("good, would be better if called earlier"):
+  35-min organic pump.fun curve grind, graduated ~$47K, ~$97K within 5 min.
 - **Added NPCs ($NPC, `7GUnr7kr…pump`) to the owner's winners** in the narrative
   instructions: NPC meme + live AI-agent product fed by creator fees (every $10 spawns
   a trading agent that posts callouts; like HACKA's fee-driven design). Launched ~$12K,
