@@ -651,6 +651,15 @@ What has worked, based on the bot owner's own winners:
    website was a wallet-drainer "airdrop, connect your wallet" page; the meme
    carried it despite that. Always list a "connect your wallet / airdrop" site as a
    red flag, never as a plus.
+6. Honky Chonk Beardonkadonk ($CHONK) -- owner: "really good", "legit", "perfect
+   for a get in and get out quick trade". A news coin: named after a bear in a
+   National Park Service post (shared by @Interior) and launched ~8 minutes after
+   it; its only social was that post itself. Strong early volume, ~$520K in its
+   first hour and ~$150K market cap. -> strong short-term news play: an official
+   or viral post from minutes ago, the coin named exactly after it, and the source
+   post linked. Judge it as a quick trade, not something to hold, and don't mark it
+   down for having no website or its own X account when the linked post is the
+   real, fresh news.
 
 What has NOT worked -- coins the owner labeled bad (score these patterns low):
 1. The FomoPay ($FomoPay) -- owner: "terrible narrative". It just borrows the
