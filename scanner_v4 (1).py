@@ -58,7 +58,7 @@ MAX_TOP10_PERCENT = 50     # reject if top 10 holders own more than this %
 # bonding curve, "Few holders" on thin coins (SLABS: 73 holders), and warns when
 # one wallet holds 15%+ (FOMO's own published rule). Its "Unverified token"
 # label is FOMO's manual approval and can't be checked from here.
-ALERT_ON_BONDING_CURVE = False  # curve coins are watched, alerted once graduated
+ALERT_ON_BONDING_CURVE = True   # owner: allow curve coins (BYX: 463 holders, 4% top wallet) -- FOMO shows "pre-bonded" on these
 MIN_HOLDERS = 75           # owner's pick; FOMO doesn't publish its "few holders" cutoff
 MAX_SINGLE_HOLDER_PCT = 15 # reject if one real (non-pool) wallet owns this much
 CHECK_EVERY = 10           # seconds between checks
