@@ -866,8 +866,13 @@ def social_check(mint, name, p, profile, created):
     no scam signals). Socials are a bonus signal here, not a gate."""
     website, handle, problem = parse_links(p, profile)
 
-    if is_copycat(mint, name, created):
-        return False, "copy of an older token with the same name"
+    # Sharing a name with an older coin no longer blocks it (owner, 2026-09-23):
+    # famous meme names get reused -- "number go up" had ~20 launches in one night
+    # and the one carrying the volume ran to ~$300K, but this rule rejected it
+    # over a small July coin with the same name. It still has to pass every
+    # volume/trend, holder and bundle check like any other coin; the card just
+    # notes the shared name.
+    shares_name = is_copycat(mint, name, created)
 
     flags = []
     tw = None
@@ -904,6 +909,8 @@ def social_check(mint, name, p, profile, created):
 
     if len(flags) > MAX_SOFT_FLAGS:
         return False, "too many warnings: " + "; ".join(flags)
+    if shares_name:  # shown on the card, but doesn't count toward MAX_SOFT_FLAGS
+        flags.append("shares its name with an older coin")
 
     return True, {"website": website, "handle": handle, "tw": tw, "flags": flags, "desc": desc,
                   "site_text": site_text, "links": all_links(p, profile)}

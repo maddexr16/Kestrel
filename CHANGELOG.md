@@ -7,6 +7,14 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Sharing a name with an older coin no longer blocks a coin** (owner: let it through
+  if it has volume, is trending, the top 10 isn't crazy, and it isn't bundled enough to
+  get nuked). Those conditions are exactly the existing volume/5-minute, top-10 and
+  bundle filters, so a same-name coin now just has to pass them like any other; the
+  card notes "shares its name with an older coin" (doesn't count as a warning).
+  Prompted by "number go up" ($up), rejected twice over a small July coin with the
+  same name before running to ~$300K.
+
 - **5-minute volume must show the coin still has room to run** (owner's request; the
   only filter change on top of the pre-Agripepe state). Besides the existing $15K
   minimum, the last 5 minutes must be ≥25% of market cap (a flat $15K meant nothing on
