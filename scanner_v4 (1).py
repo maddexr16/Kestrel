@@ -53,6 +53,14 @@ MAX_VOL_TO_MCAP = 8        # 1h volume above 8x market cap looks like wash tradi
 MAX_AGE_MINUTES = 60       # lowered from 180 -- being early is the point
 MAX_TOP10_PERCENT = 50     # reject if top 10 holders own more than this %
                            # (pools/bonding curves are excluded from this count)
+# ---- Nothing FOMO would warn about (owner, 2026-09-23) ----
+# FOMO shows "Low liquidity: this token is pre-bonded" on every coin still on its
+# bonding curve, "Few holders" on thin coins (SLABS: 73 holders), and warns when
+# one wallet holds 15%+ (FOMO's own published rule). Its "Unverified token"
+# label is FOMO's manual approval and can't be checked from here.
+ALERT_ON_BONDING_CURVE = False  # curve coins are watched, alerted once graduated
+MIN_HOLDERS = 200          # FOMO doesn't publish its "few holders" cutoff
+MAX_SINGLE_HOLDER_PCT = 15 # reject if one real (non-pool) wallet owns this much
 CHECK_EVERY = 10           # seconds between checks
 
 # ---- Early discovery ----
@@ -186,6 +194,7 @@ high_since_seen = {}  # mint -> highest USD price this bot has personally observ
 watch = {}          # mint -> when the new-launch feed first showed it
 early_no_socials = set()  # early-feed coins with no X/website in their metadata
 in_flight = set()   # coins currently being fully checked by a worker
+retry_at = {}       # mint -> don't recheck before this time (e.g. too few holders yet)
 
 
 CAPTION_LIMIT = 1024  # Telegram's max photo caption (visible characters)
@@ -320,6 +329,12 @@ def security_check(mint):
     top10 = sum(h.get("pct", 0) for h in holders[:10])
     if top10 > MAX_TOP10_PERCENT:
         return False, f"top 10 holders own {top10:.0f}%"
+    if holders and holders[0].get("pct", 0) >= MAX_SINGLE_HOLDER_PCT:
+        return False, f"one wallet owns {holders[0]['pct']:.0f}%"
+    total_holders = d.get("totalHolders") or 0
+    if total_holders < MIN_HOLDERS:
+        # not permanent: holder counts grow, so recheck instead of rejecting
+        return None, f"only {total_holders} holders (need {MIN_HOLDERS})"
 
     return True, {"top10": top10, "warnings": warnings, "report": d}
 
@@ -1059,6 +1074,8 @@ def passes_market(p):
     sells_5m = (txns.get("m5") or {}).get("sells", 0)
 
     on_curve = p.get("dexId") in BONDING_CURVE_DEXES and liquidity is None
+    if on_curve and not ALERT_ON_BONDING_CURVE:
+        return None  # still pre-bonded -- rechecked every loop until it graduates
     if not on_curve and (liquidity or 0) < MIN_LIQUIDITY:
         return None
     if not (MIN_MCAP <= mcap <= MAX_MCAP):
@@ -1238,6 +1255,7 @@ def make_card(mint, profile, p=None, source="profile"):
         return None
     if passed is None:
         print(f"Skipped {symbol} for now: {info}")
+        retry_at[mint] = time.time() + 60  # e.g. too few holders yet -- look again in a minute
         return None
 
     # Launch bundle -- reuses the RugCheck report, only runs on coins that
@@ -1398,6 +1416,7 @@ def scan_once(pool):
 
     candidates = [m for m in set(profiles) | set(list(watch))
                   if m not in seen and m not in rejected and m not in in_flight
+                  and retry_at.get(m, 0) <= now
                   and not (m in early_no_socials and m not in profiles)]
     for mint, p in fetch_pairs_batch(candidates).items():
         if mint in watch and mint not in profiles:
