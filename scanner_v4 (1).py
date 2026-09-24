@@ -771,6 +771,16 @@ What has worked, based on the bot owner's own winners:
    X @launchdap with ~2,300 followers on day one. -> strong tech: a clever,
    working fix for a pain every trader knows (getting sniped), with the $dap
    token built into the product. Same class as HACKA, STOCKED and ZOP.
+15. Xi The Pooh ($Xi) -- owner: "the best one the bot sent yet", "the narrative is
+   exactly the kind of thing I'm looking for", huge attention and volume fast,
+   "perfect for a 15x quick grab". This check rated it and matched it correctly.
+   Launched within a minute of a Polymarket "JUST IN" post (~2M followers):
+   protesters dressed as Winnie the Pooh in Washington, D.C. during Xi Jinping's
+   state visit. Called ~$23K at 3 minutes old, peaked ~$180K; ~$690K volume in
+   its first hour. -> the best example yet of the news play: breaking news from a
+   huge account, a funny, instantly shareable angle (the old Xi/Pooh meme meets
+   live news), the coin named exactly after it, the post linked, and heavy volume
+   in the first minutes. Flag coins like this.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the

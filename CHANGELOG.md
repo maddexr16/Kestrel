@@ -7,6 +7,12 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **First confirmed winner match: Xi The Pooh ($Xi, `7c67PJmH…`), added to the owner's
+  winners.** The owner called it "the best one the bot sent yet" and said the narrative and
+  rating were accurate. Launched within a minute of a Polymarket "JUST IN" post about
+  protesters dressed as Winnie the Pooh at Xi Jinping's D.C. state visit. The bot called it
+  ~$23K at 3 minutes old with the 🎯 winner-match line, and it peaked ~$180K with ~$690K
+  first-hour volume. Written in as the best example of the news play.
 - **Added Pickz.Fun ($PICKZ, `ANGDgBZc…`) to the owner's bad list:** little volume or
   attention, didn't perform. It was the first coin to pass the newly enabled narrative check.
   "Humans vs AI NFL pick'em, coming soon", 64 X followers after a year, no live product.
