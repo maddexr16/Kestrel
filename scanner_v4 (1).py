@@ -87,6 +87,13 @@ HEARTBEAT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heart
 # minutes of trading instead of waiting for an hour of history to build up.
 MIN_5M_VOLUME = 15000       # minimum $ volume in the last 5 minutes
 MIN_5M_BUYS = 15           # minimum buys in the last 5 minutes
+# "Still has room to run" (owner, 2026-09-23): a flat $15K means nothing on a
+# $170K coin, so the last 5 minutes must also be busy relative to the coin's
+# size, and at least as busy as its average 5 minutes over the past hour
+# (i.e. not fading). Checked on the winners: STOCKED and Agripepe pass early
+# and mid-run; STOCKED after its peak and both coins once dead are blocked.
+MIN_5M_VOL_TO_MCAP = 0.25  # 5m volume must be >= 25% of market cap
+REQUIRE_5M_ABOVE_HOURLY_PACE = True  # 5m volume >= (1h volume / 12)
 
 # ---- Launch-bundle filter ----
 # Looks at who bought in the coin's very first blocks. Being bundled at launch
@@ -1051,6 +1058,10 @@ def passes_market(p):
     # 5-minute filters -- this is what actually makes the bot "early": it
     # reacts to what's happening right now instead of waiting on 1h totals.
     if vol_5m < MIN_5M_VOLUME:
+        return None
+    if vol_5m < MIN_5M_VOL_TO_MCAP * mcap:  # too little volume for its size
+        return None
+    if REQUIRE_5M_ABOVE_HOURLY_PACE and vol_5m < hour_volume / 12:  # fading
         return None
     if buys_5m < MIN_5M_BUYS or buys_5m <= sells_5m:
         return None

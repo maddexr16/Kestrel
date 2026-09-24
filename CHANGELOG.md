@@ -7,6 +7,14 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **5-minute volume must show the coin still has room to run** (owner's request; the
+  only filter change on top of the pre-Agripepe state). Besides the existing $15K
+  minimum, the last 5 minutes must be ≥25% of market cap (a flat $15K meant nothing on
+  a $170K coin) and at least the coin's average 5-minute pace over the past hour
+  (1h volume ÷ 12), so fading coins are skipped. Checked on the winners' minute data:
+  STOCKED and Agripepe pass early and mid-run; STOCKED after its peak and both coins
+  once dead are blocked.
+
 - **Started an owner-labeled "bad narrative" list** in the narrative check's
   instructions, alongside the winners list. First entry: The FomoPay
   (`4GjpLDMZ…pump`) — "terrible narrative", borrows the FOMO app's name with no
