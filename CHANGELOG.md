@@ -7,6 +7,14 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **The bot now replies to its own alerts when a coin does 2x, 3x, 4x, …** (owner's
+  request). It remembers each alert's market cap. Every ~10s loop it checks the called
+  coins' current market cap and replies under the original alert the first time the coin
+  reaches each new whole multiple, e.g. "🚀 $CHONK did 3x since the call — $50.0K → $150.0K
+  in 42m". If a coin jumps from 2x to 4x between checks, only the 4x reply is posted. Dips and
+  re-pumps don't repeat a level. Coins are followed for 72 hours
+  (`MULTIPLE_TRACK_HOURS`) and survive restarts (saved in `scanner_state.json`).
+  Alerts sent before this update aren't followed, because their message ids weren't saved.
 - **Added Honky Chonk Beardonkadonk ($CHONK, `5pSEZw1i…`) to the owner's winners** in
   the narrative instructions. The bot alerted it early; owner: "really good", legit, a
   quick in-and-out scalp. A news coin named after a bear from a National Park Service
