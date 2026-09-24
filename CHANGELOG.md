@@ -14,6 +14,14 @@ without reading raw git log. Newest entries at the top. See also
   substance. The owner is labeling coins to teach narrative taste; a FOMO-holders
   filter was considered and explicitly not wanted. Takes effect once an
   `ANTHROPIC_API_KEY` is set (the narrative check is still off).
+- **Every alert now carries its photo** (owner: "I always want it to have a photo").
+  3 of 71 alerts had arrived without one, all today, for three reasons: a logo host
+  served a web page (fixed earlier by #31), the card outgrew Telegram's 1024-char
+  photo-caption limit, and Telegram's servers couldn't download from the image host.
+  `send()` now downloads the logo and uploads it itself (falls back to the URL), and
+  trims long cards to fit the caption — footer note, then description, then flags —
+  continuing in a reply under the photo only if it's still too long. Filters are
+  untouched. A labeled "TEST ALERT" sample (CHROME) was posted to the group to confirm.
 
 - **Reverted to the pre-Agripepe scanner (owner's call).** `scanner_v4 (1).py` is
   restored byte-for-byte to commit `566a7bd` (the state when the owner sent the
