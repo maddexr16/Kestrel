@@ -5,6 +5,14 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-09-24
+
+- **Added NPCs ($NPC, `7GUnr7kr…pump`) to the owner's winners** in the narrative
+  instructions: NPC meme + live AI-agent product fed by creator fees (every $10 spawns
+  a trading agent that posts callouts; like HACKA's fee-driven design). Launched ~$12K,
+  graduated at ~$58K in 3 min, peaked ~$1.0M. The bot called it from the early-launch
+  feed (~$31–60K) on the 21:52 run.
+
 ## 2026-09-23
 
 - **No coins that FOMO would warn about** (owner, after SLABS showed "Few holders",

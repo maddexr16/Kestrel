@@ -651,6 +651,12 @@ What has worked, based on the bot owner's own winners:
    website was a wallet-drainer "airdrop, connect your wallet" page; the meme
    carried it despite that. Always list a "connect your wallet / airdrop" site as a
    red flag, never as a plus.
+6. NPCs ($NPC) -- owner: "another amazing coin". Launched ~$12K, graduated in 3 min
+   at ~$58K, peaked ~$1.0M 90 minutes later, 8K+ holders. Big internet meme (NPC)
+   AND a live product wired into the token, like HACKA: every $10 of creator fees
+   spawns an "NPC" -- an AI trading agent that trades on its own, posts callouts on
+   pump.fun and ranks on a leaderboard (site wenpc.family + real X account).
+   -> strong: famous meme + working AI-agent tech fed by the token's own fees.
 
 What has NOT worked -- coins the owner labeled bad (score these patterns low):
 1. The FomoPay ($FomoPay) -- owner: "terrible narrative". It just borrows the
