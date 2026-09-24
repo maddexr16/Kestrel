@@ -794,6 +794,14 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    an official account or a big outlet, about the exact thing the coin is named
    after. A throwaway reply, a random user's post, or a big account merely
    saying the word doesn't count.
+3. Pickz.Fun ($PICKZ) -- owner: not much volume or attention, didn't perform.
+   Passed this check when it was first switched on. X @pickzfun: "Humans vs AI
+   Weekly NFL Pick'em Contest Coming Soon", only 64 followers after a year, no
+   live product. Called ~$56K at 29 minutes old, after it had already peaked at
+   ~$140K. Bounced to ~$91K, then fell to ~$35K. -> weak: a "coming soon" product
+   idea with no users and no audience. Compare ZOP and launchdap, which were
+   live and working on day one with real attention. An idea is not tech. Score
+   "coming soon" products low even when the idea sounds clever.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that

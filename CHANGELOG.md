@@ -7,6 +7,11 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Added Pickz.Fun ($PICKZ, `ANGDgBZc…`) to the owner's bad list:** little volume or
+  attention, didn't perform. It was the first coin to pass the newly enabled narrative check.
+  "Humans vs AI NFL pick'em, coming soon", 64 X followers after a year, no live product.
+  Called ~$56K after it had already peaked at ~$140K, now ~$35K. Lesson written in: a
+  "coming soon" idea is not tech; ZOP and launchdap were live with real attention on day one.
 - **Added launchdap ($dap, `8LHgAXXP…`) to the owner's winners:** "good tech", huge
   volume, lots of attention. Called ~$88K, peaked ~$465K, ~$1.2M first-hour volume. A
   working "backwards launchpad" (buyers queue first, coin created and bought in one
