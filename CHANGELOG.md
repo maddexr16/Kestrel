@@ -7,6 +7,11 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Added Rare Candy | PokeFi ($CANDY, `46SPdAZq…`) to the owner's bad list:** "I do not
+  like this coin at all". It passed the narrative check. The pitch was loans against graded
+  Pokémon cards: a polished site whose "offers" are just Collector Crypt listings, with 10 X
+  followers on a recycled 2010 account. Called ~$20K, now ~$6K. Lesson written in: a polished
+  site isn't working tech, and no audience means score it low.
 - **First confirmed winner match: Xi The Pooh ($Xi, `7c67PJmH…`), added to the owner's
   winners.** The owner called it "the best one the bot sent yet" and said the narrative and
   rating were accurate. Launched within a minute of a Polymarket "JUST IN" post about
