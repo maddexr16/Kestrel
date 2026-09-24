@@ -717,6 +717,15 @@ What has worked, based on the bot owner's own winners:
    4 minutes old, peaked ~$100K. -> second confirmed CHONK-style news play: a
    fresh post from a big outlet or official account, the coin named exactly
    after the thing in it, the post linked, and heavy volume in the first minutes.
+12. Zop ($ZOP) -- owner: "good tech", "legit", "creative", good volume, verified
+   X -- "the type of coins I'm looking forward to that succeed". Did 6x from the
+   bot's call (~$58K -> ~$350K). Live app at zop.family: launch your own AI
+   trading agent (Claude-powered) that trades stonkfun coins on Solana from its
+   own wallet and posts every buy/sell with its reasoning to a public social
+   feed; the site shows the feed working. X @zopfamily, verified. -> the
+   owner's favorite kind of coin: a creative, working product riding a hot theme
+   (AI agents), with real socials and strong volume. Same class as SGO, HACKA
+   and STOCKED.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
@@ -730,6 +739,16 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    name of a popular app (FOMO) with no product, no real link to FOMO, and
    almost no one on FOMO holding it (1 holder). -> weak: name-jacking a known
    app/brand/company without substance or an official connection.
+2. Gwojak ($gwojak) -- owner: "a scam coin". Its only social was an X reply
+   from the big Wojak community account (@wojakcto) that just said "gwojak" to
+   some random user; the coin launched 2 minutes later to look endorsed. No
+   website, no description, a derivative name (g + Wojak). ~1,100 "holders"
+   almost all holding the same ~0.3% on only ~$40K of volume, and a smooth
+   staircase chart: signs of manufactured buyers. -> scam: a fake news play.
+   Don't confuse it with CHONK/JOLLY. There the linked post was real news from
+   an official account or a big outlet, about the exact thing the coin is named
+   after. A throwaway reply, a random user's post, or a big account merely
+   saying the word doesn't count.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
