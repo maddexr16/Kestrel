@@ -201,6 +201,7 @@ early_no_socials = set()  # early-feed coins with no X/website in their metadata
 in_flight = set()   # coins currently being fully checked by a worker
 retry_at = {}       # mint -> don't recheck before this time (e.g. too few holders yet)
 called = {}         # mint -> {mcap, msg_id, symbol, at, best}: alerts to follow for 2x/3x/...
+alert_counts = {"sent": 0, "winner": 0}  # since start, shown in the hourly heartbeat
 
 
 CAPTION_LIMIT = 1024  # Telegram's max photo caption (visible characters)
@@ -696,6 +697,33 @@ What has worked, based on the bot owner's own winners:
    post linked. Judge it as a quick trade, not something to hold, and don't mark it
    down for having no website or its own X account when the linked post is the
    real, fresh news.
+7. Agripepe ($Agripepe) -- owner: "a really good coin ... good narrative/meme
+   with good volume, a lot of people were interested". Filled its pump.fun curve
+   in 8 seconds, ~$48K at 1 minute old, peaked ~$540K within half an hour, then
+   died. -> strong pure meme with instant crowd interest; a fast trade.
+8. NPCs ($NPC) -- owner: "another amazing coin". X @wenpcfamily + website
+   wenpc.fun. Called at ~$29K two minutes after launch, ran past $900K. ->
+   strong meme on a widely known internet joke (the "NPC"), with a community
+   angle and real socials.
+9. POLAR ($POLAR) -- owner: "good, would be better if called earlier". X
+   @solanapolar. Called ~$71K at 44 minutes old, reached ~$140K. -> decent
+   animal meme; it was already late when called.
+10. Baryx ($BYX) -- owner liked it: 463 holders, biggest wallet 4%, small launch
+   bundle. Called ~$22K, ran to ~$130K. -> healthy, widely held launch.
+11. Jolly ($JOLLY) -- owner: news coin "with quick early volume just like" CHONK,
+   "legit", caught a 3x. Named after Meta's new AI mascot "Jolly", announced in a
+   Mashable post on X; the coin launched ~1 minute after that post and its only
+   social was the post itself. ~$360K volume in its first hour; called ~$27K at
+   4 minutes old, peaked ~$100K. -> second confirmed CHONK-style news play: a
+   fresh post from a big outlet or official account, the coin named exactly
+   after the thing in it, the post linked, and heavy volume in the first minutes.
+
+The owner's numbers above are context, not the reason these ran. Every coin you
+see has already passed the same volume filters, and in a test on 137 of the
+bot's alerts, coins whose market cap, age and volume looked like these winners'
+did no better than the rest. What set the winners apart is the narrative:
+fresh news named exactly, a classic instantly-gettable meme, or a product that
+really works.
 
 What has NOT worked -- coins the owner labeled bad (score these patterns low):
 1. The FomoPay ($FomoPay) -- owner: "terrible narrative". It just borrows the
@@ -712,6 +740,17 @@ roadmaps, cash-grab language, no reason for anyone to talk about it.
 
 Be decisive and calibrated: most new coins are weak (under 50). Reserve 80+ for
 coins that clearly look like the winners above.
+
+Winner match (like_winner): separately from the score, say whether this coin
+has a real chance of running the way one of the owner's winners did. Name that
+winner's ticker only when the coin shares the specific reason that winner
+worked, for example a news coin minutes after a fresh official or viral post,
+named exactly after it, like CHONK. A shared category is not enough: "it's also
+a meme" or "it's also an animal" doesn't count. Otherwise answer "none". The
+owner will judge this flag by how rarely it fires. If it shows up on most
+alerts they'll know it's broken. Expect "none" on the large majority of coins,
+roughly 9 in 10 or more. When unsure, answer "none". Never name a winner for a
+coin that matches a "has NOT worked" pattern or has a serious red flag.
 
 When you're done researching, call report_verdict exactly once."""
 
@@ -737,8 +776,13 @@ VERDICT_TOOL = {
                           "description": "Short phrases, empty if none"},
             "summary": {"type": "string",
                         "description": "One punchy line a trader reads in 3 seconds: what it is and why it could run (or not)"},
+            "like_winner": {"type": "string",
+                            "description": "Ticker of the owner's winner this coin closely matches, without the $ (e.g. CHONK), or \"none\". \"none\" on the large majority of coins."},
+            "winner_reason": {"type": "string",
+                              "description": "If like_winner isn't none: one short line on the specific thing it shares with that winner. Otherwise empty."},
         },
-        "required": ["category", "narrative_score", "tech", "trending", "evidence", "red_flags", "summary"],
+        "required": ["category", "narrative_score", "tech", "trending", "evidence", "red_flags", "summary",
+                     "like_winner", "winner_reason"],
         "additionalProperties": False,
     },
 }
@@ -893,6 +937,17 @@ def narrative_check(name, symbol, soc, image_url, market):
     if score < NARRATIVE_MIN_SCORE:
         return False, f"narrative {score}/100 ({verdict['summary'][:120]})"
     return True, verdict
+
+
+def winner_match(verdict):
+    """The owner's winner (ticker) Claude says this coin closely matches, or
+    None. Only tickers actually listed under "What has worked" count, so a
+    made-up or misspelled name never turns into a flag."""
+    w = (verdict.get("like_winner") or "").strip().lstrip("$")
+    if not w or w.lower() == "none":
+        return None
+    worked = NARRATIVE_SYSTEM.split("What has NOT worked")[0].lower()
+    return w if f"(${w.lower()})" in worked else None
 
 
 _claude_client = None
@@ -1372,6 +1427,12 @@ def make_card(mint, profile, p=None, source="profile"):
     )
     trade_row = f"\n{trade_links}" if trade_links else ""
 
+    match = winner_match(narrative) if n_ok else None
+    match_block = ""
+    if match:
+        match_block = (f"\n🎯 <b>Looks like a past winner: ${html.escape(match)}</b>\n"
+                       f"<i>{html.escape(narrative.get('winner_reason') or '')}</i>")
+
     if n_ok:
         tech_label = {"real_and_working": "real & working ✅", "promising_unverified": "unverified ⚠️",
                       "vapor": "vapor ❌"}.get(narrative["tech"])
@@ -1396,7 +1457,7 @@ def make_card(mint, profile, p=None, source="profile"):
                        f"still hold <code>{bundle['held_pct']:.1f}%</code> {mark}")
 
     text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
-└ Scanner | {fmt_age(age_min)} old · {"new-launch feed ⚡" if source == "early" else "DexScreener profile"}{desc_block}
+└ Scanner | {fmt_age(age_min)} old · {"new-launch feed ⚡" if source == "early" else "DexScreener profile"}{match_block}{desc_block}
 
 <b>Stats</b>
 ├ USD    <code>${p.get('priceUsd', '?')}</code> ({change}%)
@@ -1425,7 +1486,7 @@ def make_card(mint, profile, p=None, source="profile"):
 
 <i>Bundle = wallets buying in the first 2 blocks. Sniper/Dev-holdings data not included. Verify manually before buying.</i>"""
 
-    return text, image_url
+    return text, image_url, bool(match)
 
 
 def check_and_send(mint, profile, p, source):
@@ -1433,11 +1494,13 @@ def check_and_send(mint, profile, p, source):
     try:
         result = make_card(mint, profile, p, source)
         if result:
-            text, image_url = result
+            text, image_url, matched = result
             seen.add(mint)
             msg_id = send(text, image_url)
             if msg_id:
-                print("Sent:", mint, f"({source})")
+                print("Sent:", mint, f"({source})" + (" [winner match]" if matched else ""))
+                alert_counts["sent"] += 1
+                alert_counts["winner"] += matched
                 called[mint] = {"mcap": p.get("marketCap") or 0, "msg_id": msg_id,
                                 "symbol": (p.get("baseToken") or {}).get("symbol") or "?",
                                 "at": time.time(), "best": 1}
@@ -1516,7 +1579,9 @@ def main():
             write_heartbeat()  # cheap local write every loop -- no network call
             save_state()
             if HEARTBEAT_MINUTES and time.time() - last_heartbeat_sent >= HEARTBEAT_MINUTES * 60:
-                send(f"💓 still running ({fmt_duration(time.time() - start_time)} uptime)")
+                send(f"💓 still running ({fmt_duration(time.time() - start_time)} uptime)\n"
+                     + (f"🎯 winner matches: {alert_counts['winner']} of {alert_counts['sent']} alerts since start"
+                        if ANTHROPIC_API_KEY else "🎯 winner matches: off (needs ANTHROPIC_API_KEY)"))
                 last_heartbeat_sent = time.time()
             time.sleep(CHECK_EVERY)
     finally:
