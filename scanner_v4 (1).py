@@ -59,7 +59,7 @@ MAX_TOP10_PERCENT = 50     # reject if top 10 holders own more than this %
 # one wallet holds 15%+ (FOMO's own published rule). Its "Unverified token"
 # label is FOMO's manual approval and can't be checked from here.
 ALERT_ON_BONDING_CURVE = False  # curve coins are watched, alerted once graduated
-MIN_HOLDERS = 200          # FOMO doesn't publish its "few holders" cutoff
+MIN_HOLDERS = 75           # owner's pick; FOMO doesn't publish its "few holders" cutoff
 MAX_SINGLE_HOLDER_PCT = 15 # reject if one real (non-pool) wallet owns this much
 CHECK_EVERY = 10           # seconds between checks
 

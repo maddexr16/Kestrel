@@ -5,6 +5,11 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-09-24
+
+- **Minimum holders lowered to 75** (owner's pick; was 200). The other FOMO-warning rules
+  stay: no alerts on bonding-curve coins, no wallet at 15%+.
+
 ## 2026-09-23
 
 - **No coins that FOMO would warn about** (owner, after SLABS showed "Few holders",
