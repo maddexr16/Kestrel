@@ -7,6 +7,9 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Curve coins allowed again** (owner's call, after liking Baryx `GNAgBwuw…pump`: still on
+  its pump.fun curve, 463 holders, biggest wallet 4%, 1.8% launch bundle). Curve coins
+  still need 75+ holders and no wallet at 15%+; FOMO will show "pre-bonded" on them.
 - **Minimum holders lowered to 75** (owner's pick; was 200). The other FOMO-warning rules
   stay: no alerts on bonding-curve coins, no wallet at 15%+.
 
