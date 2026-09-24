@@ -7,6 +7,13 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Added Louis ($LOUIS, `0x7e84eee1…`) to the owner's winners:** a Meta-related news coin
+  with a linked X post, ~$675K volume in its first hour, peaked ~$125-165K. Owner wants coins
+  like this found around $50K. **It's on Robinhood Chain, not Solana**, so the scanner
+  (Solana-only) could never have seen it. It's added for the narrative lesson: JOLLY was
+  also Meta news the same day, during Meta Connect. Big-company event news, with a coin named
+  exactly after the fresh thing announced, is the strongest news play. The exact post it
+  linked couldn't be found (DexScreener lists no socials for it).
 - **Added Gwojak ($gwojak, `BCKMZZth…`) to the owner's bad list: "a scam coin".** Alerted
   at ~$39K. Its only social was a two-word X reply ("gwojak") from the @wojakcto community
   account to a random user; the coin launched 2 minutes later to look endorsed. No site, no

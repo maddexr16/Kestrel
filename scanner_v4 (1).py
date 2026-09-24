@@ -726,6 +726,16 @@ What has worked, based on the bot owner's own winners:
    owner's favorite kind of coin: a creative, working product riding a hot theme
    (AI agents), with real socials and strong volume. Same class as SGO, HACKA
    and STOCKED.
+13. Louis ($LOUIS) -- owner: "another type of coin I wanna see", a news coin tied
+   to Meta with a linked X post; it did really well on heavy volume. Launched on
+   Sept 24, 2026 (the second day of Meta Connect, Meta's big yearly event) and
+   did ~$675K volume and ~5,000 trades in its first hour, reaching ~$125-165K.
+   Owner wants coins like this found around $50K. (It was on Robinhood Chain,
+   not Solana, so this bot could not have seen it; the lesson is the narrative.)
+   Together with JOLLY (Meta's AI mascot, the same day) -> when a giant company
+   is in the news, e.g. during a keynote or launch event, a coin named exactly
+   after a fresh, specific thing it just announced, with the source post linked,
+   is the strongest news play.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
