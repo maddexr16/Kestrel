@@ -7,6 +7,10 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Added launchdap ($dap, `8LHgAXXP…`) to the owner's winners:** "good tech", huge
+  volume, lots of attention. Called ~$88K, peaked ~$465K, ~$1.2M first-hour volume. A
+  working "backwards launchpad" (buyers queue first, coin created and bought in one
+  transaction, dev last, so no snipers), with full docs and an on-chain program.
 - **Narrative check turned on** (Anthropic API key added to `run_scanner.ps1` on the
   always-on PC; not committed). Two fixes from its first live coins:
   - **Logos labeled with the wrong image type broke the whole check.** gmgn.ai served a JPEG

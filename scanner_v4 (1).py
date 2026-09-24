@@ -762,6 +762,15 @@ What has worked, based on the bot owner's own winners:
    is in the news, e.g. during a keynote or launch event, a coin named exactly
    after a fresh, specific thing it just announced, with the source post linked,
    is the strongest news play.
+14. launchdap ($dap) -- owner: "good tech", huge volume, "a lot of attention".
+   Called ~$88K, peaked ~$465K (~5x), ~$1.2M volume in its first hour. Live app
+   at launchdap.io, "the launchpad, backwards": buyers queue SOL for a coin that
+   doesn't exist yet, and when the timer ends the coin is created on pump.fun
+   and bought for the whole queue in one transaction, with the dev last. That
+   cuts out snipers and bundlers. Full docs with an on-chain program reference,
+   X @launchdap with ~2,300 followers on day one. -> strong tech: a clever,
+   working fix for a pain every trader knows (getting sniped), with the $dap
+   token built into the product. Same class as HACKA, STOCKED and ZOP.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
