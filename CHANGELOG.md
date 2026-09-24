@@ -7,6 +7,13 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-23
 
+- **Started an owner-labeled "bad narrative" list** in the narrative check's
+  instructions, alongside the winners list. First entry: The FomoPay
+  (`4GjpLDMZ…pump`) — "terrible narrative", borrows the FOMO app's name with no
+  product and only 1 holder on FOMO → pattern: name-jacking a known app/brand without
+  substance. The owner is labeling coins to teach narrative taste; a FOMO-holders
+  filter was considered and explicitly not wanted. Takes effect once an
+  `ANTHROPIC_API_KEY` is set (the narrative check is still off).
 - **Every alert now carries its photo** (owner: "I always want it to have a photo").
   3 of 71 alerts had arrived without one, all today, for three reasons: a logo host
   served a web page (fixed earlier by #31), the card outgrew Telegram's 1024-char

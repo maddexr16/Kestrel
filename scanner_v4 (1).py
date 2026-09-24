@@ -621,6 +621,12 @@ What has worked, based on the bot owner's own winners:
 4. Stocked ($STOCKED) -- launched ~$39K, hit $355K in 16 minutes. Site + X with a
    product the owner called "good and valuable tech". -> strong.
 
+What has NOT worked -- coins the owner labeled bad (score these patterns low):
+1. The FomoPay ($FomoPay) -- owner: "terrible narrative". It just borrows the
+   name of a popular app (FOMO) with no product, no real link to FOMO, and
+   almost no one on FOMO holding it (1 holder). -> weak: name-jacking a known
+   app/brand/company without substance or an official connection.
+
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
 is instantly gettable and shareable with a strong name/ticker; real, active
