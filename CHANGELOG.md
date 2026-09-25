@@ -7,6 +7,11 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-25
 
+- **Added Muse Academy ($MUSE+, `5CF7TGQZ…`) to the owner's bad list:** "crashed as soon
+  as the bot sent it" (~$20K to ~$4K in minutes). It passed the narrative check. An add-on
+  ("learning layer") for Meta's Muse AI agent, with a 5-follower X made an hour before
+  launch, on a day with dozens of Muse spinoffs. Lesson written in: a late "X for <trend>"
+  spinoff with no audience of its own scores low.
 - **Added PAPOI ($PAPOI, `DFx7Rww2…`) to the owner's winners:** "a really good viral meme
   coin", "I like the narrative". A viral TikTok brainrot character, with the TikTok video
   as its website link. Called ~$21K at launch, 6x (~$125K) within the hour. Lesson written

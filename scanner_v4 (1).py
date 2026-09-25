@@ -898,6 +898,18 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    people to post, launchdap stops snipers, NPCs feeds buys back into the
    coin), or be funny enough to share. A novelty with no use and no joke
    brings nothing to the table. Score it low even though the site is live.
+8. Muse Academy ($MUSE+, 5CF7TGQZ...pump) -- owner: "crashed as soon as the bot
+   sent it". Called ~$20K about 2 minutes after launch, down to ~$4K within
+   minutes. It passed this check. Pitch: "the learning layer for Muse agents"
+   (Meta's new Muse AI agent), a site showing cartoon agents "attending
+   classes". The X (@trymuseacademy) was made an hour before launch: 5
+   followers, 2 posts. That day the bot saw dozens of Muse spinoffs (musetools,
+   MUSESTREAM, musebook, MuseFi, MUSEINU...). -> weak: one more add-on to a
+   trend that's already crowded, from a brand-new account. When a big trend
+   has already spawned many coins, a new "X for <trend>" spinoff with no
+   audience of its own is just exit liquidity. Score it low. Compare Louis and
+   JOLLY: named exactly after the fresh news itself, early, not a side-product
+   of it.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
