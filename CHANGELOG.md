@@ -5,6 +5,15 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-09-25
+
+- **NPCs ($NPC, `7GUnr7kr…`) is now the owner's best winner:** "my best coin yet". The
+  bot found it at ~$20K and it ran to ~$4M (~120x). It was already winner #8; the entry in
+  the narrative check was updated with the new peak, the correct site (wenpc.family, not
+  wenpc.fun), and what the site actually does: creator fees spawn LLM-run "NPC" wallets
+  that trade pump.fun coins, buy $NPC and never sell, and burn half of it. Written in as the
+  top pattern: a classic meme plus a working mechanism that feeds buys back into the coin.
+
 ## 2026-09-24
 
 - **Added two coins to the owner's winners** (owner chose to take only these from the draft

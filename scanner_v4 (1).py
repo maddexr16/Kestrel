@@ -727,10 +727,15 @@ What has worked, based on the bot owner's own winners:
    with good volume, a lot of people were interested". Filled its pump.fun curve
    in 8 seconds, ~$48K at 1 minute old, peaked ~$540K within half an hour, then
    died. -> strong pure meme with instant crowd interest; a fast trade.
-8. NPCs ($NPC) -- owner: "another amazing coin". X @wenpcfamily + website
-   wenpc.fun. Called at ~$29K two minutes after launch, ran past $900K. ->
-   strong meme on a widely known internet joke (the "NPC"), with a community
-   angle and real socials.
+8. NPCs ($NPC) -- owner: "my best coin yet", "my best winner". The bot's
+   biggest call so far: found at ~$20-29K two minutes after launch, ran to ~$4M
+   (~120x) and still held ~$2.9M a day later. X @wenpcfamily + website
+   wenpc.family. A widely known internet joke (the "NPC") with a real
+   mechanism behind it: every $10 of creator fees spawns an "NPC" wallet with
+   its own LLM that trades pump.fun coins, buys and never sells $NPC, and burns
+   half of it, all shown live on the site. -> the strongest pattern: a classic,
+   instantly gettable meme AND a clever working mechanism that ties the
+   coin's own trading to buying it back. Flag coins like this.
 9. POLAR ($POLAR) -- owner: "good, would be better if called earlier". X
    @solanapolar. Called ~$71K at 44 minutes old, reached ~$140K. -> decent
    animal meme; it was already late when called.
