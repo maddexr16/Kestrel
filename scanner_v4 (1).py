@@ -815,6 +815,15 @@ What has worked, based on the bot owner's own winners:
    like NPCs and launchdap: a simple, clever mechanism that pays people to
    spread the coin, so the attention feeds itself. A working product live on
    day one, not a "coming soon". Flag coins like this.
+19. PAPOI ($PAPOI) -- owner: "a really good viral meme coin", "I like the
+   narrative". Papoi is a viral TikTok "brainrot" character (the coin's website
+   link is the TikTok video itself). Its X link was a small account's post
+   (157 followers) saying "one of the most viral brainrot characters atm ...
+   just go to the search and look at the views". The bot called it ~$21K right
+   at launch and it did 6x (~$125K) within the hour. -> strong: a character
+   that's viral on TikTok right now, named exactly, with the source video
+   linked. A small account is fine when the thing it points at is big: judge
+   the character's reach, not the poster's followers.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
@@ -889,6 +898,18 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    people to post, launchdap stops snipers, NPCs feeds buys back into the
    coin), or be funny enough to share. A novelty with no use and no joke
    brings nothing to the table. Score it low even though the site is live.
+8. Muse Academy ($MUSE+, 5CF7TGQZ...pump) -- owner: "crashed as soon as the bot
+   sent it". Called ~$20K about 2 minutes after launch, down to ~$4K within
+   minutes. It passed this check. Pitch: "the learning layer for Muse agents"
+   (Meta's new Muse AI agent), a site showing cartoon agents "attending
+   classes". The X (@trymuseacademy) was made an hour before launch: 5
+   followers, 2 posts. That day the bot saw dozens of Muse spinoffs (musetools,
+   MUSESTREAM, musebook, MuseFi, MUSEINU...). -> weak: one more add-on to a
+   trend that's already crowded, from a brand-new account. When a big trend
+   has already spawned many coins, a new "X for <trend>" spinoff with no
+   audience of its own is just exit liquidity. Score it low. Compare Louis and
+   JOLLY: named exactly after the fresh news itself, early, not a side-product
+   of it.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
