@@ -7,6 +7,15 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-25
 
+- **YAP ($YAP, `jLz71QZf…`) added as the owner's second-best winner:** "the tech is
+  genius". Called before it trended, ran to ~$1M. A pump.fun launcher where creator fees
+  pay the people who post about the coin on X (posts scored from the X API, fees split to
+  wallets). Written in next to NPCs and launchdap as the strongest tech pattern.
+- **Scam YAP copy (`HC2LS6bU…pump`) added to the bad list.** Launched ~4.5 hours after
+  the real YAP was already trending, same name/ticker, no real links, died to ~$2K. The bot
+  alerted it too. Lesson written in: a same-name coin launched hours after the original
+  already ran is a copycat, unless the official project posts its CA (contrast Wumpus,
+  where both launched minutes apart).
 - **NPCs ($NPC, `7GUnr7kr…`) is now the owner's best winner:** "my best coin yet". The
   bot found it at ~$20K and it ran to ~$4M (~120x). It was already winner #8; the entry in
   the narrative check was updated with the new peak, the correct site (wenpc.family, not

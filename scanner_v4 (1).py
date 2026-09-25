@@ -805,6 +805,16 @@ What has worked, based on the bot owner's own winners:
    idea is this shareable and the volume is this strong. Compare Rare Candy,
    which was also near Collector Crypt but had nothing people would want to talk
    about.
+18. YAP ($YAP) -- owner's second-best coin, after NPCs: "the tech is genius",
+   drew huge attention and trended, and the bot called it before it trended.
+   Ran to ~$1M with ~$2.8M volume on day one. useyap.fun + a linked @useyapdotfun
+   launch post (628 followers, 14K views). A launcher for pump.fun coins where
+   the creator fees pay the people who post about the coin on X: posts mentioning
+   the ticker or CA are pulled from the X API, scored on engagement, bot-filtered,
+   and fees are split to their wallets on a schedule. -> strongest tech pattern,
+   like NPCs and launchdap: a simple, clever mechanism that pays people to
+   spread the coin, so the attention feeds itself. A working product live on
+   day one, not a "coming soon". Flag coins like this.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
@@ -847,6 +857,16 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    share. A polished site is not working tech. Real tech winners (HACKA, ZOP,
    launchdap) showed real usage or real attention right away. With a tiny or
    recycled X and nothing to talk about, score it low.
+5. YAP copy ($YAP, HC2LS6bU...pump) -- owner: "a fake/scam replica coin".
+   Launched ~4.5 hours after the real YAP, while the real one was already
+   trending near $1M: same name and ticker, none of the real coin's links on
+   DexScreener, and it died soon after (~$2K). The bot alerted it anyway. ->
+   score very low: a same-name coin launched hours after the original already
+   ran is a copycat riding its attention. If a search shows a coin with this
+   exact name/ticker already ran big earlier (different CA), treat this one as a
+   scam copy unless it clearly IS the same project (its official X/site post
+   this CA). Contrast Wumpus, where both launched minutes apart on fresh news
+   and the second one was the real runner.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
