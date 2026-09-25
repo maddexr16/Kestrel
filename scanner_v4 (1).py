@@ -815,6 +815,15 @@ What has worked, based on the bot owner's own winners:
    like NPCs and launchdap: a simple, clever mechanism that pays people to
    spread the coin, so the attention feeds itself. A working product live on
    day one, not a "coming soon". Flag coins like this.
+19. PAPOI ($PAPOI) -- owner: "a really good viral meme coin", "I like the
+   narrative". Papoi is a viral TikTok "brainrot" character (the coin's website
+   link is the TikTok video itself). Its X link was a small account's post
+   (157 followers) saying "one of the most viral brainrot characters atm ...
+   just go to the search and look at the views". The bot called it ~$21K right
+   at launch and it did 6x (~$125K) within the hour. -> strong: a character
+   that's viral on TikTok right now, named exactly, with the source video
+   linked. A small account is fine when the thing it points at is big: judge
+   the character's reach, not the poster's followers.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the

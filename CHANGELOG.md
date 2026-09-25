@@ -7,6 +7,10 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-25
 
+- **Added PAPOI ($PAPOI, `DFx7Rww2…`) to the owner's winners:** "a really good viral meme
+  coin", "I like the narrative". A viral TikTok brainrot character, with the TikTok video
+  as its website link. Called ~$21K at launch, 6x (~$125K) within the hour. Lesson written
+  in: judge the character's reach, not the follower count of whoever posted about it.
 - **Added tunepad ($tune, `4JyWBXRA…`) to the owner's bad list:** didn't perform, tech
   "isn't that interesting/cool or beneficial", nothing to laugh at or use. A launchpad that
   turns a drawn token image into a song. Called ~$24K, never went higher, ~$4K an hour
