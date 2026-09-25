@@ -7,6 +7,11 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-25
 
+- **Added tunepad ($tune, `4JyWBXRA…`) to the owner's bad list:** didn't perform, tech
+  "isn't that interesting/cool or beneficial", nothing to laugh at or use. A launchpad that
+  turns a drawn token image into a song. Called ~$24K, never went higher, ~$4K an hour
+  later. Lesson written in: live tech isn't enough. It has to be clever and matter to
+  traders (like YAP, launchdap, NPCs), or be funny enough to share.
 - **Added The Hero ($Cassie, `BdiEj3wn…`) to the owner's bad list: "a rug".** News coin on
   a Daily Mail post about a bulldog killed protecting her owners from a bear. The bot sent
   a first Cassie (`1i52VY1M…`, 2x) and, 4 minutes later, this exact clone, both with a winner

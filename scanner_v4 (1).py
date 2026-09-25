@@ -878,6 +878,17 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    a coin's own details point to a different coin's address, or it matches an
    earlier coin on the same story in every detail, score it low: the first one
    already took the attention.
+7. tunepad ($tune, 4JyWBXRA...pump) -- owner: didn't perform, "the tech isn't
+   that interesting/cool or beneficial so it brings nothing to the table",
+   people can't laugh at it or see interest or a benefit in it. A pump.fun
+   launchpad (usetune.fun, X @usetunedotfun, 71 followers) where you draw a
+   token image and it plays as a song. The site works, but the feature is a
+   gimmick. Called ~$24K, never went higher, ~$4K an hour later. Its own site
+   named a different coin as the "official $TUNE". -> weak: a working product
+   isn't enough. The tech has to be clever AND matter to traders (YAP pays
+   people to post, launchdap stops snipers, NPCs feeds buys back into the
+   coin), or be funny enough to share. A novelty with no use and no joke
+   brings nothing to the table. Score it low even though the site is live.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
