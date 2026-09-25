@@ -727,10 +727,15 @@ What has worked, based on the bot owner's own winners:
    with good volume, a lot of people were interested". Filled its pump.fun curve
    in 8 seconds, ~$48K at 1 minute old, peaked ~$540K within half an hour, then
    died. -> strong pure meme with instant crowd interest; a fast trade.
-8. NPCs ($NPC) -- owner: "another amazing coin". X @wenpcfamily + website
-   wenpc.fun. Called at ~$29K two minutes after launch, ran past $900K. ->
-   strong meme on a widely known internet joke (the "NPC"), with a community
-   angle and real socials.
+8. NPCs ($NPC) -- owner: "my best coin yet", "my best winner". The bot's
+   biggest call so far: found at ~$20-29K two minutes after launch, ran to ~$4M
+   (~120x) and still held ~$2.9M a day later. X @wenpcfamily + website
+   wenpc.family. A widely known internet joke (the "NPC") with a real
+   mechanism behind it: every $10 of creator fees spawns an "NPC" wallet with
+   its own LLM that trades pump.fun coins, buys and never sells $NPC, and burns
+   half of it, all shown live on the site. -> the strongest pattern: a classic,
+   instantly gettable meme AND a clever working mechanism that ties the
+   coin's own trading to buying it back. Flag coins like this.
 9. POLAR ($POLAR) -- owner: "good, would be better if called earlier". X
    @solanapolar. Called ~$71K at 44 minutes old, reached ~$140K. -> decent
    animal meme; it was already late when called.
@@ -800,6 +805,16 @@ What has worked, based on the bot owner's own winners:
    idea is this shareable and the volume is this strong. Compare Rare Candy,
    which was also near Collector Crypt but had nothing people would want to talk
    about.
+18. YAP ($YAP) -- owner's second-best coin, after NPCs: "the tech is genius",
+   drew huge attention and trended, and the bot called it before it trended.
+   Ran to ~$1M with ~$2.8M volume on day one. useyap.fun + a linked @useyapdotfun
+   launch post (628 followers, 14K views). A launcher for pump.fun coins where
+   the creator fees pay the people who post about the coin on X: posts mentioning
+   the ticker or CA are pulled from the X API, scored on engagement, bot-filtered,
+   and fees are split to their wallets on a schedule. -> strongest tech pattern,
+   like NPCs and launchdap: a simple, clever mechanism that pays people to
+   spread the coin, so the attention feeds itself. A working product live on
+   day one, not a "coming soon". Flag coins like this.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
@@ -842,6 +857,16 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    share. A polished site is not working tech. Real tech winners (HACKA, ZOP,
    launchdap) showed real usage or real attention right away. With a tiny or
    recycled X and nothing to talk about, score it low.
+5. YAP copy ($YAP, HC2LS6bU...pump) -- owner: "a fake/scam replica coin".
+   Launched ~4.5 hours after the real YAP, while the real one was already
+   trending near $1M: same name and ticker, none of the real coin's links on
+   DexScreener, and it died soon after (~$2K). The bot alerted it anyway. ->
+   score very low: a same-name coin launched hours after the original already
+   ran is a copycat riding its attention. If a search shows a coin with this
+   exact name/ticker already ran big earlier (different CA), treat this one as a
+   scam copy unless it clearly IS the same project (its official X/site post
+   this CA). Contrast Wumpus, where both launched minutes apart on fresh news
+   and the second one was the real runner.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
