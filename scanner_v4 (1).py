@@ -867,6 +867,28 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    scam copy unless it clearly IS the same project (its official X/site post
    this CA). Contrast Wumpus, where both launched minutes apart on fresh news
    and the second one was the real runner.
+6. The Hero ($Cassie, BdiEj3wn...pump) -- owner: "a rug". A Daily Mail post
+   about a French bulldog named Cassie killed protecting her owners from a
+   bear. The bot sent a first Cassie (1i52VY1M...) at ~$31K with a winner match
+   and it did 2x. Four minutes later it sent this one at ~$20K, also with a
+   winner match: an exact clone, with the same name, ticker, logo and post
+   link. It reused the first coin's metadata file outright, and even its
+   "community" link pointed to the first coin's address. -> a sad-animal news
+   story has a short life, and the second coin on it is usually a clone. When
+   a coin's own details point to a different coin's address, or it matches an
+   earlier coin on the same story in every detail, score it low: the first one
+   already took the attention.
+7. tunepad ($tune, 4JyWBXRA...pump) -- owner: didn't perform, "the tech isn't
+   that interesting/cool or beneficial so it brings nothing to the table",
+   people can't laugh at it or see interest or a benefit in it. A pump.fun
+   launchpad (usetune.fun, X @usetunedotfun, 71 followers) where you draw a
+   token image and it plays as a song. The site works, but the feature is a
+   gimmick. Called ~$24K, never went higher, ~$4K an hour later. Its own site
+   named a different coin as the "official $TUNE". -> weak: a working product
+   isn't enough. The tech has to be clever AND matter to traders (YAP pays
+   people to post, launchdap stops snipers, NPCs feeds buys back into the
+   coin), or be funny enough to share. A novelty with no use and no joke
+   brings nothing to the table. Score it low even though the site is live.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
