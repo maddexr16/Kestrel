@@ -7,6 +7,16 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-24
 
+- **Added two coins to the owner's winners** (owner chose to take only these from the draft
+  that also had a price re-check, a >$180K volume rule and a young-coin rule; those were
+  dropped):
+  - **Wumpus (`36FbaZEe…`)**, Discord's viral mascot: called ~$27K with a winner match, did
+    4x. A scam Wumpus (`J8M6qnK6…`) with the exact same links was dumped by its dev minutes
+    earlier, and the bot had sent it too. The narrative was fine; the rug was a launch problem.
+  - **GoCollect (`nDZknLvf…`)**: real-world graded-card treasure hunt powered by Collector
+    Crypt, like SGO. $11K → $340K in 6 minutes, $600K+ later. The bot never alerted it:
+    "1h volume > market cap" blocked it at minutes 1–2 and the $180K cap after that.
+
 - **Added Rare Candy | PokeFi ($CANDY, `46SPdAZq…`) to the owner's bad list:** "I do not
   like this coin at all". It passed the narrative check. The pitch was loans against graded
   Pokémon cards: a polished site whose "offers" are just Collector Crypt listings, with 10 X

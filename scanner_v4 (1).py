@@ -781,6 +781,25 @@ What has worked, based on the bot owner's own winners:
    huge account, a funny, instantly shareable angle (the old Xi/Pooh meme meets
    live news), the coin named exactly after it, the post linked, and heavy volume
    in the first minutes. Flag coins like this.
+16. Wumpus ($Wumpus) -- the one that ran. Owner liked that the bot "sent the
+   real coin after the scam one". Discord's mascot Wumpus was going viral on X
+   (memes everywhere, 10M+ views in a day). Two coins launched minutes apart
+   with the exact same links: an @discord post and a small account's "we still
+   haven't ran him properly" post. The first one's dev dumped it from ~$35K to
+   ~$4K within minutes: a rug, which is the safety checks' job, not yours. The
+   second was called ~$27K with a winner match and did 4x. -> a meme that's
+   viral right now, on a giant brand's mascot, is a strong narrative. Don't mark
+   it down because another coin with the same name launched first. As with $up,
+   the one carrying the volume is the one that counts.
+17. GoCollect ($COLLECT) -- owner's example of a coin to catch early. Went $11K
+   -> $340K in 6 minutes and past $600K. "Real graded cards are hiding in your
+   city. Walk to a crate, open it, keep what you pull", powered by Collector
+   Crypt (its X says so; it's an official tie, not a borrowed name). -> strong:
+   a fun, instantly gettable real-world game, like SGO, backed by a real
+   platform. Its X was brand new (53 followers). A new account is fine when the
+   idea is this shareable and the volume is this strong. Compare Rare Candy,
+   which was also near Collector Crypt but had nothing people would want to talk
+   about.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
