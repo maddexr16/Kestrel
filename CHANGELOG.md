@@ -7,6 +7,12 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-25
 
+- **Added The Hero ($Cassie, `BdiEj3wn…`) to the owner's bad list: "a rug".** News coin on
+  a Daily Mail post about a bulldog killed protecting her owners from a bear. The bot sent
+  a first Cassie (`1i52VY1M…`, 2x) and, 4 minutes later, this exact clone, both with a winner
+  match. The clone reused the first coin's metadata file and even its community link pointed
+  to the first coin's address. The narrative check can't see that metadata, so this entry
+  alone may not stop the next clone.
 - **YAP ($YAP, `jLz71QZf…`) added as the owner's second-best winner:** "the tech is
   genius". Called before it trended, ran to ~$1M. A pump.fun launcher where creator fees
   pay the people who post about the coin on X (posts scored from the X API, fees split to

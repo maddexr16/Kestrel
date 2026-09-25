@@ -867,6 +867,17 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    scam copy unless it clearly IS the same project (its official X/site post
    this CA). Contrast Wumpus, where both launched minutes apart on fresh news
    and the second one was the real runner.
+6. The Hero ($Cassie, BdiEj3wn...pump) -- owner: "a rug". A Daily Mail post
+   about a French bulldog named Cassie killed protecting her owners from a
+   bear. The bot sent a first Cassie (1i52VY1M...) at ~$31K with a winner match
+   and it did 2x. Four minutes later it sent this one at ~$20K, also with a
+   winner match: an exact clone, with the same name, ticker, logo and post
+   link. It reused the first coin's metadata file outright, and even its
+   "community" link pointed to the first coin's address. -> a sad-animal news
+   story has a short life, and the second coin on it is usually a clone. When
+   a coin's own details point to a different coin's address, or it matches an
+   earlier coin on the same story in every detail, score it low: the first one
+   already took the attention.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
