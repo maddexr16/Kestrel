@@ -5,6 +5,19 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-09-28
+
+- **"DEX Paid" was always ❓ unknown; fixed.** DexScreener changed its orders API to
+  return `{"orders": [...], "boosts": [...]}` instead of a bare list, and the scanner
+  treated anything that wasn't a list as "unknown". It now reads the `orders` list and
+  shows ✅/❌ again (checked on live coins: paid → ✅, unpaid → ❌).
+- **Looked at capitoday.com/dex-status as a replacement and decided against it.** It
+  checks the same DexScreener order data ("tokenProfile" + "approved"). Its only open
+  endpoint (`/api/dex-events`) returned nothing even for coins paid 45 minutes earlier,
+  and the endpoint that actually answers is locked to their own website ("Only the
+  official frontend can access this endpoint"). Going to DexScreener directly is the
+  same answer without the middleman.
+
 ## 2026-09-25
 
 - **Added Muse Academy ($MUSE+, `5CF7TGQZ…`) to the owner's bad list:** "crashed as soon
