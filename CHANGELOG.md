@@ -7,6 +7,9 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-28
 
+- **Anthropic API key now committed in `run_scanner.ps1`** (owner's call; repo is
+  private). Until now it only lived on the always-on PC, so a fresh clone or pull on
+  another machine ran with the narrative check and winner matches off.
 - **"DEX Paid" was always ❓ unknown; fixed.** DexScreener changed its orders API to
   return `{"orders": [...], "boosts": [...]}` instead of a bare list, and the scanner
   treated anything that wasn't a list as "unknown". It now reads the `orders` list and
