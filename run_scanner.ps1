@@ -5,6 +5,8 @@
 
 $env:BOT_TOKEN = "REDACTED_BOT_TOKEN"
 $env:CHAT_ID   = "-REDACTED_CHAT_ID"
+# Turns on the Claude narrative check + "Looks like a past winner" line.
+$env:ANTHROPIC_API_KEY = "REDACTED_ANTHROPIC_KEY"
 
 # Sends straight to the Telegram API, independent of python -- so this still
 # works even when python.exe is the thing that just died. Best-effort: if
