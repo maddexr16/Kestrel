@@ -499,6 +499,10 @@ def dex_paid_check(mint):
         orders = r.json()
     except Exception:
         return None
+    # DexScreener now wraps this as {"orders": [...], "boosts": [...]}; older
+    # responses were a bare list.
+    if isinstance(orders, dict):
+        orders = orders.get("orders")
     if not isinstance(orders, list):
         return None
     return any(o.get("status") == "approved" for o in orders)
