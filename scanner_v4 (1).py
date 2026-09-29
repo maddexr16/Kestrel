@@ -828,6 +828,29 @@ What has worked, based on the bot owner's own winners:
    that's viral on TikTok right now, named exactly, with the source video
    linked. A small account is fine when the thing it points at is big: judge
    the character's reach, not the poster's followers.
+20. Parasite ($PARASITE) -- owner: "did so good", "such creative and new tech
+   that grabbed everyone's attention". Called ~$48K and ran ~89x (~$4M peak),
+   24K+ holders. parasiteonsol.fun + X @parasitedotfun (made the day before,
+   ~2K followers, CA in its bio). A launchpad for "parasite" coins that trade
+   against another coin (their "host") instead of SOL: every trade pays a fee
+   in the host token and half of it is burned out of the host's supply, and
+   the treasury buys and burns $PARASITE. The site reads live stats from the
+   chain. -> strongest tech pattern, next to NPCs, YAP and launchdap: a brand
+   new idea nobody has seen, easy to explain in one line, live on day one,
+   and wired back into the coin (burns). New tech people haven't seen before
+   gets attention on its own. Flag coins like this.
+21. dots ($DOTS) -- owner: "the dot coin that did good" (7MYpDaZ1...), wished
+   the bot had called it early. Launched 2026-09-28 on stonkfun.xyz, the day a
+   leak said OpenAI's next product would be called "Dots" (the coin linked a
+   post saying an OpenAI staffer had posted six dots as a teaser). It sat at
+   ~$40-80K overnight, jumped to ~$450K on an "Exclusive: Tomorrow OpenAI will unveil 'Dots'" post from
+   @ChrisGPT (69K followers, 227K views), and peaked ~$2.8M the moment OpenAI
+   posted "Your dot is ready to meet you." -> strong: named exactly after a
+   big AI company's upcoming product, launched on the leak before the official
+   announcement. The first coin to carry the exact leaked name owns it, and
+   the official reveal pumps it again. A credible leak or "exclusive" about a
+   named product from OpenAI/Meta/Google/xAI counts as news, like Louis and
+   JOLLY.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
@@ -914,6 +937,19 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    audience of its own is just exit liquidity. Score it low. Compare Louis and
    JOLLY: named exactly after the fresh news itself, early, not a side-product
    of it.
+9. Dotsbook ($DOTSBOOK, BLfojWur...pump) -- owner: rugged, and the bot sent
+   "this kind of coin like 3 times". OpenAI posted a four-word teaser ("Your
+   dot is ready to meet you.") and within 17 minutes the bot sent four coins
+   on it: Dots, dots., DOTSBOOK and Dot. None had its own X or site (dots.
+   just linked OpenAI's post), none went a cent above the price it was called
+   at (~$21-47K), and all were ~$4K an hour later. They went out without this
+   check (API credits had run out). The theme itself was good: the original
+   DOTS coin (winner #21) had launched the day before on the leak and was
+   already at ~$2.8M when these appeared. -> weak: a fresh copy of a name an
+   older coin already owns, launched after the news it rode is already
+   public. Same lesson as the YAP copy. When several new coins race on the
+   same post within minutes, and one coin already carries that exact name,
+   the late ones own nothing. Score them low.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
