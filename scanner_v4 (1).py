@@ -149,7 +149,7 @@ LINKED_MAX_PCT = 15             # reject if linked holders hold >= this % of sup
 LINKED_WARN_PCT = 5             # show a warning at >= this %
 LINKED_HOP_MAX_TXNS = 5         # a funder with <= this many txns ever is a throwaway hop
 LINKED_OLD_WALLET_TXNS = 1000   # holders with this many txns are established traders; skipped
-LINKED_TIME_BUDGET = 30         # seconds; if it can't finish, flag it, don't reject
+LINKED_TIME_BUDGET = 45         # seconds (~15-30 used on live coins); if it can't finish, flag it, don't reject
 
 # ---- Narrative filter (needs ANTHROPIC_API_KEY) ----
 # Claude reads the description, website text, every link, the logo, GitHub
@@ -517,7 +517,7 @@ def first_funding(wallet):
     if len(sigs) >= LINKED_OLD_WALLET_TXNS:
         return "old", None
     tx = rpc("getTransaction", [sigs[-1]["signature"], {
-        "encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}])
+        "encoding": "jsonParsed", "maxSupportedTransactionVersion": 1}])
     if not tx:
         return None, None
     inner = [i for x in (tx.get("meta") or {}).get("innerInstructions") or [] for i in x["instructions"]]
@@ -531,9 +531,27 @@ def first_funding(wallet):
     return None, None
 
 
-def linked_wallet_check(mint, report):
+def token_sender(token_account):
+    """Who signed the transaction that first put this coin in a holder's
+    token account: the holder itself for a normal buy, someone else when the
+    tokens were bought for it or sent to it. None if it can't be told."""
+    if not token_account:
+        return None
+    sigs = rpc("getSignaturesForAddress", [token_account, {"limit": 1000}])
+    if not sigs:
+        return None
+    tx = rpc("getTransaction", [sigs[-1]["signature"], {
+        "encoding": "jsonParsed", "maxSupportedTransactionVersion": 1}])
+    if not tx:
+        return None
+    keys = tx["transaction"]["message"]["accountKeys"]
+    return keys[0]["pubkey"] if isinstance(keys[0], dict) else keys[0]
+
+
+def linked_wallet_check(mint, report, launch_buyers=()):
     """How much supply the top holders hold that were funded by throwaway hop
-    wallets, a shared funder, or an identical odd amount -- the clusters
+    wallets, a shared funder, or an identical odd amount, or that got their
+    tokens from a launch wallet or another small wallet -- the clusters
     Bubblemaps draws. Same (True/False/None, info/reason) shape as
     launch_bundle_check."""
     deadline = time.time() + LINKED_TIME_BUDGET
@@ -545,9 +563,11 @@ def linked_wallet_check(mint, report):
 
     with ThreadPoolExecutor(6) as ex:
         funding = list(ex.map(lambda h: first_funding(h["owner"]), holders))
+        senders = list(ex.map(lambda h: token_sender(h.get("address")), holders))
     if time.time() > deadline:
         return None, "linked-wallet check timed out"
     funders = {f for f, _ in funding if f and f != "old"}
+    funders |= {s for h, s in zip(holders, senders) if s and s != h["owner"]}
     with ThreadPoolExecutor(6) as ex:
         txns = dict(zip(funders, ex.map(
             lambda f: len(rpc("getSignaturesForAddress", [f, {"limit": LINKED_OLD_WALLET_TXNS}]) or []),
@@ -570,13 +590,42 @@ def linked_wallet_check(mint, report):
             if f and f != "old" and 0 < txns[f] <= LINKED_HOP_MAX_TXNS}
     linked |= hops
 
+    # Tokens a holder didn't buy itself: a launch wallet, or a small wallet
+    # (not a busy relayer/service), paid for them or sent them over. Found on
+    # PAYR (2R8L9V36, sent 2026-09-29, -80% in 15 min): the launch wallets
+    # handed their tokens to fresh wallets, so the bundle check saw them
+    # "still holding" only 4.5%, and the holders were aged 1000+-txn or
+    # Binance-funded wallets the funding check can't link.
+    fed = {h["owner"] for h, s in zip(holders, senders)
+           if s and s != h["owner"]
+           and (s in launch_buyers or 0 < txns.get(s, 0) < LINKED_OLD_WALLET_TXNS)}
+    linked |= fed
+    # Once the launch wallets are seen passing tokens on, the ones still
+    # holding are part of the same cluster.
+    if any(s in launch_buyers for s in senders):
+        linked |= {h["owner"] for h in holders if h["owner"] in launch_buyers}
+
     pct = {h["owner"]: h.get("pct", 0) for h in holders}
+    # Tokens the launch wallets moved to other wallets are still the bundle's,
+    # so they count toward the bundle check's own "still hold" limit. PAYR:
+    # 2.9% left in launch wallets + 7.6% handed to 3 fresh ones = 10.5%.
+    handed = [h["owner"] for h, s in zip(holders, senders)
+              if s in launch_buyers and s != h["owner"]]
+    if handed:
+        bundle_pct = sum(p for o, p in pct.items() if o in launch_buyers or o in handed)
+        if bundle_pct >= BUNDLE_MAX_HELD_PCT:
+            return False, (f"launch bundle handed tokens to {len(handed)} other wallets; "
+                           f"bundle still holds {bundle_pct:.0f}% counting them")
+
     linked_pct = sum(pct[o] for o in linked)
-    info = {"wallets": len(linked), "pct": linked_pct, "hops": len(hops), "checked": len(holders)}
+    info = {"wallets": len(linked), "pct": linked_pct, "hops": len(hops), "fed": len(fed),
+            "checked": len(holders)}
     if linked_pct >= LINKED_MAX_PCT:
+        why = [f"{len(hops)} via throwaway wallets" if hops else "",
+               f"{len(fed)} got their tokens from another wallet" if fed else ""]
         return False, (f"linked wallets: {len(linked)} of the top {len(holders)} holders "
                        f"({linked_pct:.0f}% of supply) share funding"
-                       + (f", {len(hops)} via throwaway wallets" if hops else ""))
+                       + "".join(", " + w for w in why if w))
     return True, info
 
 
@@ -1718,7 +1767,8 @@ def make_card(mint, profile, p=None, source="profile"):
 
     # Linked wallets -- catches bundles bought after launch (funded beforehand),
     # and still runs when the launch check couldn't finish.
-    l_ok, linked = linked_wallet_check(mint, info["report"])
+    l_ok, linked = linked_wallet_check(mint, info["report"],
+                                       bundle.get("buyers", {}) if b_ok else {})
     if l_ok is False:
         rejected.add(mint)
         print(f"Rejected {symbol}: {linked}")
@@ -1817,8 +1867,11 @@ def make_card(mint, profile, p=None, source="profile"):
         linked_line = f"none in top {linked['checked']} ✅"
     else:
         mark = "⚠️" if linked["pct"] >= LINKED_WARN_PCT else "✅"
+        why = [f"{linked['hops']} via throwaway wallets" if linked["hops"] else "",
+               f"{linked['fed']} got tokens from another wallet" if linked["fed"] else ""]
+        why = ", ".join(w for w in why if w)
         linked_line = (f"{linked['wallets']} of top {linked['checked']} hold <code>{linked['pct']:.1f}%</code> {mark}"
-                       + (f" ({linked['hops']} via throwaway wallets)" if linked["hops"] else ""))
+                       + (f" ({why})" if why else ""))
 
     text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
 └ Scanner | {fmt_age(age_min)} old · {"new-launch feed ⚡" if source == "early" else "DexScreener profile"}{match_block}{desc_block}
@@ -1849,7 +1902,7 @@ def make_card(mint, profile, p=None, source="profile"):
 <a href="{p['url']}">DexScreener</a> • <a href="https://solscan.io/token/{mint}">Solscan</a> • <a href="https://rugcheck.xyz/tokens/{mint}">RugCheck</a> • <a href="https://gmgn.ai/sol/token/{mint}">GMGN</a> • <a href="https://birdeye.so/token/{mint}?chain=solana">Birdeye</a>{trade_row}
 <code>{mint}</code>
 
-<i>Bundle = wallets buying in the first 2 blocks. Linked = top holders sharing a funder or funded by throwaway wallets. Sniper/Dev-holdings data not included. Verify manually before buying.</i>"""
+<i>Bundle = wallets buying in the first 2 blocks. Linked = top holders sharing a funder, funded by throwaway wallets, or given their tokens by another wallet. Sniper/Dev-holdings data not included. Verify manually before buying.</i>"""
 
     return text, image_url, bool(match)
 
