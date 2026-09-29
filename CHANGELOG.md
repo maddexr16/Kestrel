@@ -7,6 +7,15 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-29
 
+- **Fixed: freshly graduated coins were called late (PR #43, made 09-24, merged
+  today).** DexScreener counts volume per pool. Right after a pump.fun coin graduates,
+  its new pool shows only a few minutes of "1h volume", so the coin failed "1h volume >
+  market cap". The rule now uses the coin's 1h volume across all its pools. POLAR
+  (`3MPMS79f…pump`) at 01:21 (~$53K) had ~$69K total vs ~$19K in the new pool. With the
+  fix it passes then, instead of being called ~25 min later at ~$75K. The rule is no
+  stricter or looser, but a few more just-graduated coins will get through. The PR's
+  POLAR and NPCs winner entries were dropped in the merge, because both were already
+  added to `main` separately.
 - **The narrative check keeps going down because the Anthropic API credits run out.**
   Every call then fails with "Your credit balance is too low". The scanner logs
   "Narrative check skipped" and sends the coin anyway. The log shows three outages
