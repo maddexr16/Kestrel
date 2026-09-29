@@ -58,8 +58,8 @@ MAX_TOP10_PERCENT = 50     # reject if top 10 holders own more than this %
 # bonding curve, "Few holders" on thin coins (SLABS: 73 holders), and warns when
 # one wallet holds 15%+ (FOMO's own published rule). Its "Unverified token"
 # label is FOMO's manual approval and can't be checked from here.
-ALERT_ON_BONDING_CURVE = False  # curve coins are watched, alerted once graduated
-MIN_HOLDERS = 200          # FOMO doesn't publish its "few holders" cutoff
+ALERT_ON_BONDING_CURVE = True   # owner: allow curve coins (BYX: 463 holders, 4% top wallet) -- FOMO shows "pre-bonded" on these
+MIN_HOLDERS = 75           # owner's pick; FOMO doesn't publish its "few holders" cutoff
 MAX_SINGLE_HOLDER_PCT = 15 # reject if one real (non-pool) wallet owns this much
 CHECK_EVERY = 10           # seconds between checks
 
@@ -88,6 +88,11 @@ BONDING_CURVE_DEXES = {"pumpfun", "meteoradbc", "bags", "raydiumlaunchlab", "lau
 # stop message on a clean shutdown (Ctrl+C). The gap detection survives
 # crashes/reboots/sleep because it's based on a timestamp file, not memory.
 HEARTBEAT_MINUTES = 60
+# Multiple alerts: after the bot calls a coin, it replies to that alert each
+# time the market cap reaches a new whole multiple of the called market cap
+# (2x, 3x, 4x, ...). Checked every loop with the other DexScreener lookups;
+# a spike that starts and ends between two checks (~10s) can be missed.
+MULTIPLE_TRACK_HOURS = 72  # stop watching a called coin after this long
 HEARTBEAT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "heartbeat.json")
 
 # ---- Early / 5-minute filters ----
@@ -195,6 +200,8 @@ watch = {}          # mint -> when the new-launch feed first showed it
 early_no_socials = set()  # early-feed coins with no X/website in their metadata
 in_flight = set()   # coins currently being fully checked by a worker
 retry_at = {}       # mint -> don't recheck before this time (e.g. too few holders yet)
+called = {}         # mint -> {mcap, msg_id, symbol, at, best}: alerts to follow for 2x/3x/...
+alert_counts = {"sent": 0, "winner": 0}  # since start, shown in the hourly heartbeat
 
 
 CAPTION_LIMIT = 1024  # Telegram's max photo caption (visible characters)
@@ -259,8 +266,9 @@ def send(text, photo_url=None):
     image and uploads it (falling back to letting Telegram fetch the URL),
     with the card as the caption -- trimmed to fit, or continued in a reply
     right under the photo if it's too long.
-    Returns True only if Telegram actually confirmed delivery -- callers
-    should not assume a call to this function means the message landed."""
+    Returns the alert's message id only if Telegram actually confirmed
+    delivery (None otherwise) -- callers should not assume a call to this
+    function means the message landed."""
     if photo_url:
         caption, rest = fit_caption(text)
         base = {"chat_id": CHAT_ID, "caption": caption, "parse_mode": "HTML"}
@@ -276,11 +284,40 @@ def send(text, photo_url=None):
                 _telegram("sendMessage", json={
                     "chat_id": CHAT_ID, "text": rest, "parse_mode": "HTML",
                     "reply_to_message_id": msg["message_id"], "disable_web_page_preview": True})
-            return True
+            return msg["message_id"]
         # No photo possible -> never drop the alert, send it as text.
-    return _telegram("sendMessage", json={
+    msg = _telegram("sendMessage", json={
         "chat_id": CHAT_ID, "text": text, "parse_mode": "HTML",
-        "disable_web_page_preview": True}) is not None
+        "disable_web_page_preview": True})
+    return msg["message_id"] if msg else None
+
+
+def check_multiples():
+    """Replies to a called coin's alert when its market cap reaches a new
+    whole multiple of the market cap it was called at. If it jumps several
+    levels between checks (2x -> 4x), only the highest one is posted."""
+    now = time.time()
+    for mint in [m for m, c in list(called.items()) if now - c["at"] > MULTIPLE_TRACK_HOURS * 3600]:
+        called.pop(mint, None)
+    if not called:
+        return
+    for mint, p in fetch_pairs_batch(list(called)).items():
+        c = called.get(mint)
+        mcap = p.get("marketCap") or 0
+        if not c or not c["mcap"] or not mcap:
+            continue
+        multiple = int(mcap // c["mcap"])
+        if multiple < 2 or multiple <= c["best"]:
+            continue
+        text = (f"🚀 <b>${html.escape(c['symbol'])}</b> did <b>{multiple}x</b> since the call\n"
+                f"${fmt_num(c['mcap'])} → ${fmt_num(mcap)} in {fmt_duration(now - c['at'])}")
+        msg = _telegram("sendMessage", json={
+            "chat_id": CHAT_ID, "text": text, "parse_mode": "HTML",
+            "reply_to_message_id": c["msg_id"], "allow_sending_without_reply": True,
+            "disable_web_page_preview": True})
+        if msg:
+            c["best"] = multiple
+            print(f"Multiple: {c['symbol']} {multiple}x ({mint})")
 
 
 # ---------------------------------------------------------------- security
@@ -462,6 +499,10 @@ def dex_paid_check(mint):
         orders = r.json()
     except Exception:
         return None
+    # DexScreener now wraps this as {"orders": [...], "boosts": [...]}; older
+    # responses were a bare list.
+    if isinstance(orders, dict):
+        orders = orders.get("orders")
     if not isinstance(orders, list):
         return None
     return any(o.get("status") == "approved" for o in orders)
@@ -592,6 +633,32 @@ def check_twitter(handle):
     }
 
 
+def linked_posts(links, limit=3):
+    """Text of X posts the coin links to (news coins often link only the post
+    they're named after). Claude can't open x.com itself, so without this it
+    was guessing what the post said. Uses fxtwitter's free public API; posts it
+    can't read are skipped."""
+    out = []
+    for url in links:
+        m = re.search(r"(?:x|twitter)\.com/(\w+)/status/(\d+)", url)
+        if not m or len(out) >= limit:
+            continue
+        try:
+            t = requests.get(f"https://api.fxtwitter.com/{m.group(1)}/status/{m.group(2)}",
+                             headers=UA, timeout=10).json().get("tweet") or {}
+        except Exception:
+            continue
+        if not t.get("text") and not t.get("media"):
+            continue
+        a = t.get("author") or {}
+        media = ", ".join(x.get("type", "") for x in ((t.get("media") or {}).get("all") or []))
+        out.append(f"@{a.get('screen_name', '?')} ({a.get('followers', 0):,} followers), "
+                   f"posted {t.get('created_at', '?')}, {t.get('likes', 0)} likes / {t.get('views') or 0} views"
+                   + (f", attached: {media}" if media else "")
+                   + f"\n  \"{(t.get('text') or '(no text)')[:600]}\"")
+    return out
+
+
 def fetch_recent_tweets(user_id, limit=NARRATIVE_MAX_TWEETS):
     """Returns a list of recent tweet texts for narrative scoring, or [] if
     unavailable. Best-effort -- never blocks a token on its own."""
@@ -651,23 +718,238 @@ What has worked, based on the bot owner's own winners:
    website was a wallet-drainer "airdrop, connect your wallet" page; the meme
    carried it despite that. Always list a "connect your wallet / airdrop" site as a
    red flag, never as a plus.
-6. NPCs ($NPC) -- owner: "another amazing coin". Launched ~$12K, graduated in 3 min
-   at ~$58K, peaked ~$1.0M 90 minutes later, 8K+ holders. Big internet meme (NPC)
-   AND a live product wired into the token, like HACKA: every $10 of creator fees
-   spawns an "NPC" -- an AI trading agent that trades on its own, posts callouts on
-   pump.fun and ranks on a leaderboard (site wenpc.family + real X account).
-   -> strong: famous meme + working AI-agent tech fed by the token's own fees.
-7. POLAR ($POLAR) -- owner: "good, would be better if called earlier". Ground up
-   its pump.fun curve for 35 minutes ($6K -> $47K) on steady small buys, graduated
-   at ~$47K and doubled to ~$97K within 5 minutes. Only an X account, no website.
-   -> decent: a clean, simple animal meme with steady organic buying; the slow,
-   unbundled curve grind was the strength.
+6. Honky Chonk Beardonkadonk ($CHONK) -- owner: "really good", "legit", "perfect
+   for a get in and get out quick trade". A news coin: named after a bear in a
+   National Park Service post (shared by @Interior) and launched ~8 minutes after
+   it; its only social was that post itself. Strong early volume, ~$520K in its
+   first hour and ~$150K market cap. -> strong short-term news play: an official
+   or viral post from minutes ago, the coin named exactly after it, and the source
+   post linked. Judge it as a quick trade, not something to hold, and don't mark it
+   down for having no website or its own X account when the linked post is the
+   real, fresh news.
+7. Agripepe ($Agripepe) -- owner: "a really good coin ... good narrative/meme
+   with good volume, a lot of people were interested". Filled its pump.fun curve
+   in 8 seconds, ~$48K at 1 minute old, peaked ~$540K within half an hour, then
+   died. -> strong pure meme with instant crowd interest; a fast trade.
+8. NPCs ($NPC) -- owner: "my best coin yet", "my best winner". The bot's
+   biggest call so far: found at ~$20-29K two minutes after launch, ran to ~$4M
+   (~120x) and still held ~$2.9M a day later. X @wenpcfamily + website
+   wenpc.family. A widely known internet joke (the "NPC") with a real
+   mechanism behind it: every $10 of creator fees spawns an "NPC" wallet with
+   its own LLM that trades pump.fun coins, buys and never sells $NPC, and burns
+   half of it, all shown live on the site. -> the strongest pattern: a classic,
+   instantly gettable meme AND a clever working mechanism that ties the
+   coin's own trading to buying it back. Flag coins like this.
+9. POLAR ($POLAR) -- owner: "good, would be better if called earlier". X
+   @solanapolar. Called ~$71K at 44 minutes old, reached ~$140K. -> decent
+   animal meme; it was already late when called.
+10. Baryx ($BYX) -- owner liked it: 463 holders, biggest wallet 4%, small launch
+   bundle. Called ~$22K, ran to ~$130K. -> healthy, widely held launch.
+11. Jolly ($JOLLY) -- owner: news coin "with quick early volume just like" CHONK,
+   "legit", caught a 3x. Named after Meta's new AI mascot "Jolly", announced in a
+   Mashable post on X; the coin launched ~1 minute after that post and its only
+   social was the post itself. ~$360K volume in its first hour; called ~$27K at
+   4 minutes old, peaked ~$100K. -> second confirmed CHONK-style news play: a
+   fresh post from a big outlet or official account, the coin named exactly
+   after the thing in it, the post linked, and heavy volume in the first minutes.
+12. Zop ($ZOP) -- owner: "good tech", "legit", "creative", good volume, verified
+   X -- "the type of coins I'm looking forward to that succeed". Did 6x from the
+   bot's call (~$58K -> ~$350K). Live app at zop.family: launch your own AI
+   trading agent (Claude-powered) that trades stonkfun coins on Solana from its
+   own wallet and posts every buy/sell with its reasoning to a public social
+   feed; the site shows the feed working. X @zopfamily, verified. -> the
+   owner's favorite kind of coin: a creative, working product riding a hot theme
+   (AI agents), with real socials and strong volume. Same class as SGO, HACKA
+   and STOCKED.
+13. Louis ($LOUIS) -- owner: "another type of coin I wanna see", a news coin tied
+   to Meta with a linked X post; it did really well on heavy volume. Launched on
+   Sept 24, 2026 (the second day of Meta Connect, Meta's big yearly event) and
+   did ~$675K volume and ~5,000 trades in its first hour, reaching ~$125-165K.
+   Owner wants coins like this found around $50K. (It was on Robinhood Chain,
+   not Solana, so this bot could not have seen it; the lesson is the narrative.)
+   Together with JOLLY (Meta's AI mascot, the same day) -> when a giant company
+   is in the news, e.g. during a keynote or launch event, a coin named exactly
+   after a fresh, specific thing it just announced, with the source post linked,
+   is the strongest news play.
+14. launchdap ($dap) -- owner: "good tech", huge volume, "a lot of attention".
+   Called ~$88K, peaked ~$465K (~5x), ~$1.2M volume in its first hour. Live app
+   at launchdap.io, "the launchpad, backwards": buyers queue SOL for a coin that
+   doesn't exist yet, and when the timer ends the coin is created on pump.fun
+   and bought for the whole queue in one transaction, with the dev last. That
+   cuts out snipers and bundlers. Full docs with an on-chain program reference,
+   X @launchdap with ~2,300 followers on day one. -> strong tech: a clever,
+   working fix for a pain every trader knows (getting sniped), with the $dap
+   token built into the product. Same class as HACKA, STOCKED and ZOP.
+15. Xi The Pooh ($Xi) -- owner: "the best one the bot sent yet", "the narrative is
+   exactly the kind of thing I'm looking for", huge attention and volume fast,
+   "perfect for a 15x quick grab". This check rated it and matched it correctly.
+   Launched within a minute of a Polymarket "JUST IN" post (~2M followers):
+   protesters dressed as Winnie the Pooh in Washington, D.C. during Xi Jinping's
+   state visit. Called ~$23K at 3 minutes old, peaked ~$180K; ~$690K volume in
+   its first hour. -> the best example yet of the news play: breaking news from a
+   huge account, a funny, instantly shareable angle (the old Xi/Pooh meme meets
+   live news), the coin named exactly after it, the post linked, and heavy volume
+   in the first minutes. Flag coins like this.
+16. Wumpus ($Wumpus) -- the one that ran. Owner liked that the bot "sent the
+   real coin after the scam one". Discord's mascot Wumpus was going viral on X
+   (memes everywhere, 10M+ views in a day). Two coins launched minutes apart
+   with the exact same links: an @discord post and a small account's "we still
+   haven't ran him properly" post. The first one's dev dumped it from ~$35K to
+   ~$4K within minutes: a rug, which is the safety checks' job, not yours. The
+   second was called ~$27K with a winner match and did 4x. -> a meme that's
+   viral right now, on a giant brand's mascot, is a strong narrative. Don't mark
+   it down because another coin with the same name launched first. As with $up,
+   the one carrying the volume is the one that counts.
+17. GoCollect ($COLLECT) -- owner's example of a coin to catch early. Went $11K
+   -> $340K in 6 minutes and past $600K. "Real graded cards are hiding in your
+   city. Walk to a crate, open it, keep what you pull", powered by Collector
+   Crypt (its X says so; it's an official tie, not a borrowed name). -> strong:
+   a fun, instantly gettable real-world game, like SGO, backed by a real
+   platform. Its X was brand new (53 followers). A new account is fine when the
+   idea is this shareable and the volume is this strong. Compare Rare Candy,
+   which was also near Collector Crypt but had nothing people would want to talk
+   about.
+18. YAP ($YAP) -- owner's second-best coin, after NPCs: "the tech is genius",
+   drew huge attention and trended, and the bot called it before it trended.
+   Ran to ~$1M with ~$2.8M volume on day one. useyap.fun + a linked @useyapdotfun
+   launch post (628 followers, 14K views). A launcher for pump.fun coins where
+   the creator fees pay the people who post about the coin on X: posts mentioning
+   the ticker or CA are pulled from the X API, scored on engagement, bot-filtered,
+   and fees are split to their wallets on a schedule. -> strongest tech pattern,
+   like NPCs and launchdap: a simple, clever mechanism that pays people to
+   spread the coin, so the attention feeds itself. A working product live on
+   day one, not a "coming soon". Flag coins like this.
+19. PAPOI ($PAPOI) -- owner: "a really good viral meme coin", "I like the
+   narrative". Papoi is a viral TikTok "brainrot" character (the coin's website
+   link is the TikTok video itself). Its X link was a small account's post
+   (157 followers) saying "one of the most viral brainrot characters atm ...
+   just go to the search and look at the views". The bot called it ~$21K right
+   at launch and it did 6x (~$125K) within the hour. -> strong: a character
+   that's viral on TikTok right now, named exactly, with the source video
+   linked. A small account is fine when the thing it points at is big: judge
+   the character's reach, not the poster's followers.
+20. Parasite ($PARASITE) -- owner: "did so good", "such creative and new tech
+   that grabbed everyone's attention". Called ~$48K and ran ~89x (~$4M peak),
+   24K+ holders. parasiteonsol.fun + X @parasitedotfun (made the day before,
+   ~2K followers, CA in its bio). A launchpad for "parasite" coins that trade
+   against another coin (their "host") instead of SOL: every trade pays a fee
+   in the host token and half of it is burned out of the host's supply, and
+   the treasury buys and burns $PARASITE. The site reads live stats from the
+   chain. -> strongest tech pattern, next to NPCs, YAP and launchdap: a brand
+   new idea nobody has seen, easy to explain in one line, live on day one,
+   and wired back into the coin (burns). New tech people haven't seen before
+   gets attention on its own. Flag coins like this.
+21. dots ($DOTS) -- owner: "the dot coin that did good" (7MYpDaZ1...), wished
+   the bot had called it early. Launched 2026-09-28 on stonkfun.xyz, the day a
+   leak said OpenAI's next product would be called "Dots" (the coin linked a
+   post saying an OpenAI staffer had posted six dots as a teaser). It sat at
+   ~$40-80K overnight, jumped to ~$450K on an "Exclusive: Tomorrow OpenAI will unveil 'Dots'" post from
+   @ChrisGPT (69K followers, 227K views), and peaked ~$2.8M the moment OpenAI
+   posted "Your dot is ready to meet you." -> strong: named exactly after a
+   big AI company's upcoming product, launched on the leak before the official
+   announcement. The first coin to carry the exact leaked name owns it, and
+   the official reveal pumps it again. A credible leak or "exclusive" about a
+   named product from OpenAI/Meta/Google/xAI counts as news, like Louis and
+   JOLLY.
+
+The owner's numbers above are context, not the reason these ran. Every coin you
+see has already passed the same volume filters, and in a test on 137 of the
+bot's alerts, coins whose market cap, age and volume looked like these winners'
+did no better than the rest. What set the winners apart is the narrative:
+fresh news named exactly, a classic instantly-gettable meme, or a product that
+really works.
 
 What has NOT worked -- coins the owner labeled bad (score these patterns low):
 1. The FomoPay ($FomoPay) -- owner: "terrible narrative". It just borrows the
    name of a popular app (FOMO) with no product, no real link to FOMO, and
    almost no one on FOMO holding it (1 holder). -> weak: name-jacking a known
    app/brand/company without substance or an official connection.
+2. Gwojak ($gwojak) -- owner: "a scam coin". Its only social was an X reply
+   from the big Wojak community account (@wojakcto) that just said "gwojak" to
+   some random user; the coin launched 2 minutes later to look endorsed. No
+   website, no description, a derivative name (g + Wojak). ~1,100 "holders"
+   almost all holding the same ~0.3% on only ~$40K of volume, and a smooth
+   staircase chart: signs of manufactured buyers. -> scam: a fake news play.
+   Don't confuse it with CHONK/JOLLY. There the linked post was real news from
+   an official account or a big outlet, about the exact thing the coin is named
+   after. A throwaway reply, a random user's post, or a big account merely
+   saying the word doesn't count.
+3. Pickz.Fun ($PICKZ) -- owner: not much volume or attention, didn't perform.
+   Passed this check when it was first switched on. X @pickzfun: "Humans vs AI
+   Weekly NFL Pick'em Contest Coming Soon", only 64 followers after a year, no
+   live product. Called ~$56K at 29 minutes old, after it had already peaked at
+   ~$140K. Bounced to ~$91K, then fell to ~$35K. -> weak: a "coming soon" product
+   idea with no users and no audience. Compare ZOP and launchdap, which were
+   live and working on day one with real attention. An idea is not tech. Score
+   "coming soon" products low even when the idea sounds clever.
+4. Rare Candy | PokeFi ($CANDY) -- owner: "I do not like this coin at all": bad
+   narrative, no potential, tech not good, not attention-grabbing, no volume.
+   Passed this check. Pitch: "instant USDC loans against graded Pokemon cards".
+   A polished site, but its "live offers" are just cards listed on Collector
+   Crypt, an existing platform, with no sign of its own loans or users. Its X
+   (@rarecandywtf) had 10 followers and 4 posts on a recycled 2010 account.
+   Called ~$20K, never reached 2x, now ~$6K. -> weak: a slick-looking DeFi
+   product site with no users and no audience, and a niche pitch nobody will
+   share. A polished site is not working tech. Real tech winners (HACKA, ZOP,
+   launchdap) showed real usage or real attention right away. With a tiny or
+   recycled X and nothing to talk about, score it low.
+5. YAP copy ($YAP, HC2LS6bU...pump) -- owner: "a fake/scam replica coin".
+   Launched ~4.5 hours after the real YAP, while the real one was already
+   trending near $1M: same name and ticker, none of the real coin's links on
+   DexScreener, and it died soon after (~$2K). The bot alerted it anyway. ->
+   score very low: a same-name coin launched hours after the original already
+   ran is a copycat riding its attention. If a search shows a coin with this
+   exact name/ticker already ran big earlier (different CA), treat this one as a
+   scam copy unless it clearly IS the same project (its official X/site post
+   this CA). Contrast Wumpus, where both launched minutes apart on fresh news
+   and the second one was the real runner.
+6. The Hero ($Cassie, BdiEj3wn...pump) -- owner: "a rug". A Daily Mail post
+   about a French bulldog named Cassie killed protecting her owners from a
+   bear. The bot sent a first Cassie (1i52VY1M...) at ~$31K with a winner match
+   and it did 2x. Four minutes later it sent this one at ~$20K, also with a
+   winner match: an exact clone, with the same name, ticker, logo and post
+   link. It reused the first coin's metadata file outright, and even its
+   "community" link pointed to the first coin's address. -> a sad-animal news
+   story has a short life, and the second coin on it is usually a clone. When
+   a coin's own details point to a different coin's address, or it matches an
+   earlier coin on the same story in every detail, score it low: the first one
+   already took the attention.
+7. tunepad ($tune, 4JyWBXRA...pump) -- owner: didn't perform, "the tech isn't
+   that interesting/cool or beneficial so it brings nothing to the table",
+   people can't laugh at it or see interest or a benefit in it. A pump.fun
+   launchpad (usetune.fun, X @usetunedotfun, 71 followers) where you draw a
+   token image and it plays as a song. The site works, but the feature is a
+   gimmick. Called ~$24K, never went higher, ~$4K an hour later. Its own site
+   named a different coin as the "official $TUNE". -> weak: a working product
+   isn't enough. The tech has to be clever AND matter to traders (YAP pays
+   people to post, launchdap stops snipers, NPCs feeds buys back into the
+   coin), or be funny enough to share. A novelty with no use and no joke
+   brings nothing to the table. Score it low even though the site is live.
+8. Muse Academy ($MUSE+, 5CF7TGQZ...pump) -- owner: "crashed as soon as the bot
+   sent it". Called ~$20K about 2 minutes after launch, down to ~$4K within
+   minutes. It passed this check. Pitch: "the learning layer for Muse agents"
+   (Meta's new Muse AI agent), a site showing cartoon agents "attending
+   classes". The X (@trymuseacademy) was made an hour before launch: 5
+   followers, 2 posts. That day the bot saw dozens of Muse spinoffs (musetools,
+   MUSESTREAM, musebook, MuseFi, MUSEINU...). -> weak: one more add-on to a
+   trend that's already crowded, from a brand-new account. When a big trend
+   has already spawned many coins, a new "X for <trend>" spinoff with no
+   audience of its own is just exit liquidity. Score it low. Compare Louis and
+   JOLLY: named exactly after the fresh news itself, early, not a side-product
+   of it.
+9. Dotsbook ($DOTSBOOK, BLfojWur...pump) -- owner: rugged, and the bot sent
+   "this kind of coin like 3 times". OpenAI posted a four-word teaser ("Your
+   dot is ready to meet you.") and within 17 minutes the bot sent four coins
+   on it: Dots, dots., DOTSBOOK and Dot. None had its own X or site (dots.
+   just linked OpenAI's post), none went a cent above the price it was called
+   at (~$21-47K), and all were ~$4K an hour later. They went out without this
+   check (API credits had run out). The theme itself was good: the original
+   DOTS coin (winner #21) had launched the day before on the leak and was
+   already at ~$2.8M when these appeared. -> weak: a fresh copy of a name an
+   older coin already owns, launched after the news it rode is already
+   public. Same lesson as the YAP copy. When several new coins race on the
+   same post within minutes, and one coin already carries that exact name,
+   the late ones own nothing. Score them low.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
@@ -678,6 +960,24 @@ roadmaps, cash-grab language, no reason for anyone to talk about it.
 
 Be decisive and calibrated: most new coins are weak (under 50). Reserve 80+ for
 coins that clearly look like the winners above.
+
+Winner match (like_winner): separately from the score, say whether this coin
+has a real chance of running the way one of the owner's winners did. Name that
+winner's ticker only when the coin shares the specific reason that winner
+worked, for example a news coin minutes after a fresh official or viral post,
+named exactly after it, like CHONK. A shared category is not enough: "it's also
+a meme" or "it's also an animal" doesn't count. Otherwise answer "none". The
+owner will judge this flag by how rarely it fires. If it shows up on most
+alerts they'll know it's broken. Expect "none" on the large majority of coins,
+roughly 9 in 10 or more. When unsure, answer "none". Never name a winner for a
+coin that matches a "has NOT worked" pattern or has a serious red flag.
+For a news match (CHONK/JOLLY/LOUIS) you must have confirmed that the news
+really is about the exact thing the coin is named after: the fetched post text,
+or a search result. A post from a big account on some other topic doesn't count.
+If you couldn't confirm it, or you list "unverified" as a red flag, the answer
+is "none". (Example: "Anonymous Kangaroo" linked an @Zcash post that only said
+"The fight that made Zcash possible". Nothing about a kangaroo, so no match. It
+fell 34% in its first hour.)
 
 When you're done researching, call report_verdict exactly once."""
 
@@ -703,8 +1003,13 @@ VERDICT_TOOL = {
                           "description": "Short phrases, empty if none"},
             "summary": {"type": "string",
                         "description": "One punchy line a trader reads in 3 seconds: what it is and why it could run (or not)"},
+            "like_winner": {"type": "string",
+                            "description": "Ticker of the owner's winner this coin closely matches, without the $ (e.g. CHONK), or \"none\". \"none\" on the large majority of coins."},
+            "winner_reason": {"type": "string",
+                              "description": "If like_winner isn't none: one short line on the specific thing it shares with that winner. Otherwise empty."},
         },
-        "required": ["category", "narrative_score", "tech", "trending", "evidence", "red_flags", "summary"],
+        "required": ["category", "narrative_score", "tech", "trending", "evidence", "red_flags", "summary",
+                     "like_winner", "winner_reason"],
         "additionalProperties": False,
     },
 }
@@ -746,8 +1051,21 @@ def fetch_logo(url):
         r = requests.get(url, headers=UA, timeout=10)
     except Exception:
         return None
-    kind = r.headers.get("content-type", "").split(";")[0].strip().lower()
-    if r.status_code != 200 or kind not in ("image/png", "image/jpeg", "image/gif", "image/webp"):
+    # Go by the file's own first bytes, not the server's label: some hosts
+    # (e.g. gmgn.ai) serve JPEGs labeled image/webp, and the API rejects a
+    # mismatch with a 400, which lost the whole narrative check.
+    data = r.content
+    if data.startswith(b"\x89PNG"):
+        kind = "image/png"
+    elif data.startswith(b"\xff\xd8\xff"):
+        kind = "image/jpeg"
+    elif data.startswith(b"GIF8"):
+        kind = "image/gif"
+    elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        kind = "image/webp"
+    else:
+        kind = None
+    if r.status_code != 200 or not kind:
         return None
     if len(r.content) > 4_000_000:
         return None
@@ -806,6 +1124,10 @@ def narrative_check(name, symbol, soc, image_url, market):
     if tweets:
         lines.append("Recent posts:\n" + "\n".join(f"- {t}" for t in tweets))
     lines.append("Links: " + (", ".join(soc.get("links") or []) or "none"))
+    posts = linked_posts(soc.get("links") or [])
+    if posts:
+        lines.append("Linked X posts (fetched for you -- this is exactly what they say):\n"
+                     + "\n".join(f"- {x}" for x in posts))
     gh = github_facts(soc.get("links") or [])
     if gh:
         lines.append("GitHub: " + "; ".join(gh))
@@ -859,6 +1181,17 @@ def narrative_check(name, symbol, soc, image_url, market):
     if score < NARRATIVE_MIN_SCORE:
         return False, f"narrative {score}/100 ({verdict['summary'][:120]})"
     return True, verdict
+
+
+def winner_match(verdict):
+    """The owner's winner (ticker) Claude says this coin closely matches, or
+    None. Only tickers actually listed under "What has worked" count, so a
+    made-up or misspelled name never turns into a flag."""
+    w = (verdict.get("like_winner") or "").strip().lstrip("$")
+    if not w or w.lower() == "none":
+        return None
+    worked = NARRATIVE_SYSTEM.split("What has NOT worked")[0].lower()
+    return w if f"(${w.lower()})" in worked else None
 
 
 _claude_client = None
@@ -1009,7 +1342,8 @@ def read_last_heartbeat():
 
 
 def load_state():
-    """Restore seen/rejected from the last run, dropping expired entries."""
+    """Restore seen/rejected (and called coins still being followed for
+    2x/3x replies) from the last run, dropping expired entries."""
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             d = json.load(f)
@@ -1021,6 +1355,7 @@ def load_state():
             if ts >= cutoff:
                 target.add(mint)
                 _state_times[mint] = ts
+    called.update(d.get("called") or {})
 
 
 def save_state():
@@ -1037,7 +1372,8 @@ def save_state():
         tmp = STATE_FILE + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"seen": {m: _state_times[m] for m in seen},
-                       "rejected": {m: _state_times[m] for m in rejected}}, f)
+                       "rejected": {m: _state_times[m] for m in rejected},
+                       "called": dict(called)}, f)
         os.replace(tmp, STATE_FILE)  # never leave a half-written file behind
     except Exception:
         pass
@@ -1343,6 +1679,12 @@ def make_card(mint, profile, p=None, source="profile"):
     )
     trade_row = f"\n{trade_links}" if trade_links else ""
 
+    match = winner_match(narrative) if n_ok else None
+    match_block = ""
+    if match:
+        match_block = (f"\n🎯 <b>Looks like a past winner: ${html.escape(match)}</b>\n"
+                       f"<i>{html.escape(narrative.get('winner_reason') or '')}</i>")
+
     if n_ok:
         tech_label = {"real_and_working": "real & working ✅", "promising_unverified": "unverified ⚠️",
                       "vapor": "vapor ❌"}.get(narrative["tech"])
@@ -1367,7 +1709,7 @@ def make_card(mint, profile, p=None, source="profile"):
                        f"still hold <code>{bundle['held_pct']:.1f}%</code> {mark}")
 
     text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
-└ Scanner | {fmt_age(age_min)} old · {"new-launch feed ⚡" if source == "early" else "DexScreener profile"}{desc_block}
+└ Scanner | {fmt_age(age_min)} old · {"new-launch feed ⚡" if source == "early" else "DexScreener profile"}{match_block}{desc_block}
 
 <b>Stats</b>
 ├ USD    <code>${p.get('priceUsd', '?')}</code> ({change}%)
@@ -1396,7 +1738,7 @@ def make_card(mint, profile, p=None, source="profile"):
 
 <i>Bundle = wallets buying in the first 2 blocks. Sniper/Dev-holdings data not included. Verify manually before buying.</i>"""
 
-    return text, image_url
+    return text, image_url, bool(match)
 
 
 def check_and_send(mint, profile, p, source):
@@ -1404,10 +1746,16 @@ def check_and_send(mint, profile, p, source):
     try:
         result = make_card(mint, profile, p, source)
         if result:
-            text, image_url = result
+            text, image_url, matched = result
             seen.add(mint)
-            if send(text, image_url):
-                print("Sent:", mint, f"({source})")
+            msg_id = send(text, image_url)
+            if msg_id:
+                print("Sent:", mint, f"({source})" + (" [winner match]" if matched else ""))
+                alert_counts["sent"] += 1
+                alert_counts["winner"] += matched
+                called[mint] = {"mcap": p.get("marketCap") or 0, "msg_id": msg_id,
+                                "symbol": (p.get("baseToken") or {}).get("symbol") or "?",
+                                "at": time.time(), "best": 1}
             else:
                 print("Delivery NOT confirmed for", mint, "-- see error above")
     except Exception as e:
@@ -1475,11 +1823,17 @@ def main():
                 scan_once(pool)
             except Exception as e:
                 print("Error (will retry):", e)
+            try:
+                check_multiples()
+            except Exception as e:
+                print("Multiple check error:", e)
 
             write_heartbeat()  # cheap local write every loop -- no network call
             save_state()
             if HEARTBEAT_MINUTES and time.time() - last_heartbeat_sent >= HEARTBEAT_MINUTES * 60:
-                send(f"💓 still running ({fmt_duration(time.time() - start_time)} uptime)")
+                send(f"💓 still running ({fmt_duration(time.time() - start_time)} uptime)\n"
+                     + (f"🎯 winner matches: {alert_counts['winner']} of {alert_counts['sent']} alerts since start"
+                        if ANTHROPIC_API_KEY else "🎯 winner matches: off (needs ANTHROPIC_API_KEY)"))
                 last_heartbeat_sent = time.time()
             time.sleep(CHECK_EVERY)
     finally:

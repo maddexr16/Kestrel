@@ -5,21 +5,209 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-09-29
+
+- **Fixed: freshly graduated coins were called late (PR #43, made 09-24, merged
+  today).** DexScreener counts volume per pool. Right after a pump.fun coin graduates,
+  its new pool shows only a few minutes of "1h volume", so the coin failed "1h volume >
+  market cap". The rule now uses the coin's 1h volume across all its pools. POLAR
+  (`3MPMS79f…pump`) at 01:21 (~$53K) had ~$69K total vs ~$19K in the new pool. With the
+  fix it passes then, instead of being called ~25 min later at ~$75K. The rule is no
+  stricter or looser, but a few more just-graduated coins will get through. The PR's
+  POLAR and NPCs winner entries were dropped in the merge, because both were already
+  added to `main` separately.
+- **The narrative check keeps going down because the Anthropic API credits run out.**
+  Every call then fails with "Your credit balance is too low". The scanner logs
+  "Narrative check skipped" and sends the coin anyway. The log shows three outages
+  (times are the PC's local time): 09-26 18:31 to 09-27 14:06, 09-27 23:25 to 09-28
+  17:40, and **since 09-29 ~09:46 (still down)**. That's 268 skipped checks and 331
+  coins sent with no check. Until the credits at console.anthropic.com are topped up,
+  none of the owner's good/bad labels do anything.
+- **Added Dotsbook ($DOTSBOOK, `BLfojWur…`) to the owner's bad list:** "rugged". OpenAI
+  posted "Your dot is ready to meet you." at 17:03 UTC. Between 17:11 and 17:20 the bot
+  sent four coins about it: Dots (`4oXRvXwW…`), dots. (`6r3BXkte…`), DOTSBOOK and Dot
+  (`HvB4QcpU…`). None went above its alert price (~$21–47K), and all were ~$4K an hour
+  later. All four went out during the credit outage. None had its own X or site. Their
+  names were all different, so the same-name copycat filter didn't catch them.
+  Lesson (corrected after the owner pointed out a dots coin that did well): the theme
+  was fine. These were late copies of a name an older coin already owned, launched after
+  the news was already public. Same lesson as the YAP copy.
+- **Added dots ($DOTS, `7MYpDaZ1…`) to the owner's winners:** "the dot coin that did
+  good", and the owner wished the bot had called it early. It launched 09-28 17:57 UTC on
+  stonkfun.xyz on a leak that OpenAI's next product would be called "Dots". It sat at
+  ~$40–80K overnight, jumped to ~$450K on @ChrisGPT's "Exclusive: Tomorrow OpenAI will
+  unveil 'Dots'" post (05:07 UTC), and peaked ~$2.8M when OpenAI posted at 17:03 UTC.
+  **The bot never looked at it.** It was quiet during its first hour, and it only took
+  off 11 hours after launch, while the scanner ignores anything older than
+  `MAX_AGE_MINUTES = 60`. Writing it in teaches the narrative check that a credible leak
+  about a named product counts as news. That only helps a coin that runs within its
+  first hour. Catching a coin that wakes up later would take a new "old coin waking
+  up" feed, which hasn't been built.
+- **Added Parasite ($PARASITE, `3kmygWKZ…`) to the owner's winners:** "did so good",
+  "such creative and new tech". Called ~$48K (it passed the narrative check), peaked
+  ~89x (~$4M), and was still ~$2M a day later. It's a launchpad for coins that trade
+  against another coin (the "host") instead of SOL, and every trade burns the host
+  token. Written in next to NPCs, YAP and launchdap as the top tech pattern.
+
+## 2026-09-28
+
+- **Anthropic API key now committed in `run_scanner.ps1`** (owner's call; repo is
+  private). Until now it only lived on the always-on PC, so a fresh clone or pull on
+  another machine ran with the narrative check and winner matches off.
+- **"DEX Paid" was always ❓ unknown; fixed.** DexScreener changed its orders API to
+  return `{"orders": [...], "boosts": [...]}` instead of a bare list, and the scanner
+  treated anything that wasn't a list as "unknown". It now reads the `orders` list and
+  shows ✅/❌ again (checked on live coins: paid → ✅, unpaid → ❌).
+- **Looked at capitoday.com/dex-status as a replacement and decided against it.** It
+  checks the same DexScreener order data ("tokenProfile" + "approved"). Its only open
+  endpoint (`/api/dex-events`) returned nothing even for coins paid 45 minutes earlier,
+  and the endpoint that actually answers is locked to their own website ("Only the
+  official frontend can access this endpoint"). Going to DexScreener directly is the
+  same answer without the middleman.
+
+## 2026-09-25
+
+- **Added Muse Academy ($MUSE+, `5CF7TGQZ…`) to the owner's bad list:** "crashed as soon
+  as the bot sent it" (~$20K to ~$4K in minutes). It passed the narrative check. An add-on
+  ("learning layer") for Meta's Muse AI agent, with a 5-follower X made an hour before
+  launch, on a day with dozens of Muse spinoffs. Lesson written in: a late "X for <trend>"
+  spinoff with no audience of its own scores low.
+- **Added PAPOI ($PAPOI, `DFx7Rww2…`) to the owner's winners:** "a really good viral meme
+  coin", "I like the narrative". A viral TikTok brainrot character, with the TikTok video
+  as its website link. Called ~$21K at launch, 6x (~$125K) within the hour. Lesson written
+  in: judge the character's reach, not the follower count of whoever posted about it.
+- **Added tunepad ($tune, `4JyWBXRA…`) to the owner's bad list:** didn't perform, tech
+  "isn't that interesting/cool or beneficial", nothing to laugh at or use. A launchpad that
+  turns a drawn token image into a song. Called ~$24K, never went higher, ~$4K an hour
+  later. Lesson written in: live tech isn't enough. It has to be clever and matter to
+  traders (like YAP, launchdap, NPCs), or be funny enough to share.
+- **Added The Hero ($Cassie, `BdiEj3wn…`) to the owner's bad list: "a rug".** News coin on
+  a Daily Mail post about a bulldog killed protecting her owners from a bear. The bot sent
+  a first Cassie (`1i52VY1M…`, 2x) and, 4 minutes later, this exact clone, both with a winner
+  match. The clone reused the first coin's metadata file and even its community link pointed
+  to the first coin's address. The narrative check can't see that metadata, so this entry
+  alone may not stop the next clone.
+- **YAP ($YAP, `jLz71QZf…`) added as the owner's second-best winner:** "the tech is
+  genius". Called before it trended, ran to ~$1M. A pump.fun launcher where creator fees
+  pay the people who post about the coin on X (posts scored from the X API, fees split to
+  wallets). Written in next to NPCs and launchdap as the strongest tech pattern.
+- **Scam YAP copy (`HC2LS6bU…pump`) added to the bad list.** Launched ~4.5 hours after
+  the real YAP was already trending, same name/ticker, no real links, died to ~$2K. The bot
+  alerted it too. Lesson written in: a same-name coin launched hours after the original
+  already ran is a copycat, unless the official project posts its CA (contrast Wumpus,
+  where both launched minutes apart).
+- **NPCs ($NPC, `7GUnr7kr…`) is now the owner's best winner:** "my best coin yet". The
+  bot found it at ~$20K and it ran to ~$4M (~120x). It was already winner #8; the entry in
+  the narrative check was updated with the new peak, the correct site (wenpc.family, not
+  wenpc.fun), and what the site actually does: creator fees spawn LLM-run "NPC" wallets
+  that trade pump.fun coins, buy $NPC and never sell, and burn half of it. Written in as the
+  top pattern: a classic meme plus a working mechanism that feeds buys back into the coin.
+
 ## 2026-09-24
 
-- **Fixed: freshly graduated coins were called late.** DexScreener counts volume per
-  pool, so right after a pump.fun coin graduates its new pool shows only a few
-  minutes of "1h volume" and failed "1h volume > market cap". The rule now uses the
-  coin's 1h volume across all its pools. POLAR (`3MPMS79f…pump`): at 01:21 (~$53K) it
-  had ~$69K total vs ~$19K in the new pool → now passes then, instead of ~25 min later
-  at ~$75K. Rule strictness unchanged.
-- **Added POLAR to the owner's winners** ("good, would be better if called earlier"):
-  35-min organic pump.fun curve grind, graduated ~$47K, ~$97K within 5 min.
-- **Added NPCs ($NPC, `7GUnr7kr…pump`) to the owner's winners** in the narrative
-  instructions: NPC meme + live AI-agent product fed by creator fees (every $10 spawns
-  a trading agent that posts callouts; like HACKA's fee-driven design). Launched ~$12K,
-  graduated at ~$58K in 3 min, peaked ~$1.0M. The bot called it from the early-launch
-  feed (~$31–60K) on the 21:52 run.
+- **Added two coins to the owner's winners** (owner chose to take only these from the draft
+  that also had a price re-check, a >$180K volume rule and a young-coin rule; those were
+  dropped):
+  - **Wumpus (`36FbaZEe…`)**, Discord's viral mascot: called ~$27K with a winner match, did
+    4x. A scam Wumpus (`J8M6qnK6…`) with the exact same links was dumped by its dev minutes
+    earlier, and the bot had sent it too. The narrative was fine; the rug was a launch problem.
+  - **GoCollect (`nDZknLvf…`)**: real-world graded-card treasure hunt powered by Collector
+    Crypt, like SGO. $11K → $340K in 6 minutes, $600K+ later. The bot never alerted it:
+    "1h volume > market cap" blocked it at minutes 1–2 and the $180K cap after that.
+
+- **Added Rare Candy | PokeFi ($CANDY, `46SPdAZq…`) to the owner's bad list:** "I do not
+  like this coin at all". It passed the narrative check. The pitch was loans against graded
+  Pokémon cards: a polished site whose "offers" are just Collector Crypt listings, with 10 X
+  followers on a recycled 2010 account. Called ~$20K, now ~$6K. Lesson written in: a polished
+  site isn't working tech, and no audience means score it low.
+- **First confirmed winner match: Xi The Pooh ($Xi, `7c67PJmH…`), added to the owner's
+  winners.** The owner called it "the best one the bot sent yet" and said the narrative and
+  rating were accurate. Launched within a minute of a Polymarket "JUST IN" post about
+  protesters dressed as Winnie the Pooh at Xi Jinping's D.C. state visit. The bot called it
+  ~$23K at 3 minutes old with the 🎯 winner-match line, and it peaked ~$180K with ~$690K
+  first-hour volume. Written in as the best example of the news play.
+- **Added Pickz.Fun ($PICKZ, `ANGDgBZc…`) to the owner's bad list:** little volume or
+  attention, didn't perform. It was the first coin to pass the newly enabled narrative check.
+  "Humans vs AI NFL pick'em, coming soon", 64 X followers after a year, no live product.
+  Called ~$56K after it had already peaked at ~$140K, now ~$35K. Lesson written in: a
+  "coming soon" idea is not tech; ZOP and launchdap were live with real attention on day one.
+- **Added launchdap ($dap, `8LHgAXXP…`) to the owner's winners:** "good tech", huge
+  volume, lots of attention. Called ~$88K, peaked ~$465K, ~$1.2M first-hour volume. A
+  working "backwards launchpad" (buyers queue first, coin created and bought in one
+  transaction, dev last, so no snipers), with full docs and an on-chain program.
+- **Narrative check turned on** (Anthropic API key added to `run_scanner.ps1` on the
+  always-on PC; not committed). Two fixes from its first live coins:
+  - **Logos labeled with the wrong image type broke the whole check.** gmgn.ai served a JPEG
+    labeled `image/webp`, the API refused it (400), and the coin went out unchecked. The
+    image type is now read from the file's own bytes.
+  - **First winner match was a false alarm, now fixed.** "Anonymous Kangaroo" linked an
+    @Zcash post and Claude called it CHONK-like without being able to read the post, which
+    only said "The fight that made Zcash possible". The coin fell 34% in its first hour.
+    Claude can't open x.com, so the bot now fetches the text of any linked X post (author,
+    followers, time, likes/views, text) through fxtwitter's free API and hands it over. The
+    rules now say a news match needs the news confirmed to be about the coin's exact
+    subject, otherwise "none". Re-run: 12/100, no match.
+  - Measured cost: ~$0.12 per checked coin (Opus 5, 3 web searches); 8–160 s per check.
+- **Added Louis ($LOUIS, `0x7e84eee1…`) to the owner's winners:** a Meta-related news coin
+  with a linked X post, ~$675K volume in its first hour, peaked ~$125-165K. Owner wants coins
+  like this found around $50K. **It's on Robinhood Chain, not Solana**, so the scanner
+  (Solana-only) could never have seen it. It's added for the narrative lesson: JOLLY was
+  also Meta news the same day, during Meta Connect. Big-company event news, with a coin named
+  exactly after the fresh thing announced, is the strongest news play. The exact post it
+  linked couldn't be found (DexScreener lists no socials for it).
+- **Added Gwojak ($gwojak, `BCKMZZth…`) to the owner's bad list: "a scam coin".** Alerted
+  at ~$39K. Its only social was a two-word X reply ("gwojak") from the @wojakcto community
+  account to a random user; the coin launched 2 minutes later to look endorsed. No site, no
+  description, and ~1,100 holders nearly all at the same ~0.3% on only ~$40K volume (looks
+  manufactured). The prompt now tells Claude this fake news play is not a CHONK/JOLLY-style
+  real news coin.
+- **Added Zop ($ZOP, `5WpdKV43…`) to the owner's winners.** Called by the bot at ~$58K, did 6x
+  (~$350K). Owner: good tech, legit, creative, good volume, verified X, "the type of coins I'm
+  looking forward to that succeed". A live app (zop.family): launch a Claude-powered AI
+  trading agent that trades stonkfun coins and posts every trade to a public feed. Same class
+  as SGO/HACKA/STOCKED: a creative, working product on a hot theme. It also feeds the
+  winner-match flag.
+- **New: "🎯 Looks like a past winner: $X" line on alerts** (owner's request: flag only the
+  coins with a real chance of running like the owner's own winners, and rarely, so seeing it
+  often means it's broken). The narrative check now also says which winner, if any, a coin
+  closely matches and why, with instructions to answer "none" on roughly 9 in 10 coins or
+  more. Only tickers actually in the winners list count. The hourly 💓 heartbeat now shows
+  "winner matches: N of M alerts since start", so the rate is easy to watch.
+  **Needs `ANTHROPIC_API_KEY`**, like the rest of the narrative check (still off). Until
+  then the heartbeat says "off".
+  - **Why not a stats-based match:** first tested a no-API version that compared each alert's
+    market cap, age, 5-minute and 1-hour volume, and 5-minute price climb against the
+    winners at their call time, on the bot's last 137 alerts (minute history from pump.fun's
+    candle API). Alerts that looked like winners did no better than the rest (median peak
+    1.4x either way). None of those numbers changed the odds of a 3x (~20% overall), since
+    every alert already passed the same volume filters. What separated the winners was the
+    narrative, so the match lives in the narrative check.
+  - **Winners list grew** with the coins the owner had labeled but that weren't written in
+    yet: Agripepe, NPCs ($NPC, `7GUnr7kr…`), POLAR (`3MPMS79f…`), Baryx ($BYX), plus
+    **Jolly ($JOLLY, `B2udtJeS…`)**, today's news coin: named after Meta's new AI mascot,
+    launched ~1 min after Mashable's post about it, linked the post, ~$360K volume in its
+    first hour, called ~$27K and peaked ~$100K (owner caught a 3x). Second CHONK-style
+    news play.
+- **The bot now replies to its own alerts when a coin does 2x, 3x, 4x, …** (owner's
+  request). It remembers each alert's market cap. Every ~10s loop it checks the called
+  coins' current market cap and replies under the original alert the first time the coin
+  reaches each new whole multiple, e.g. "🚀 $CHONK did 3x since the call — $50.0K → $150.0K
+  in 42m". If a coin jumps from 2x to 4x between checks, only the 4x reply is posted. Dips and
+  re-pumps don't repeat a level. Coins are followed for 72 hours
+  (`MULTIPLE_TRACK_HOURS`) and survive restarts (saved in `scanner_state.json`).
+  Alerts sent before this update aren't followed, because their message ids weren't saved.
+- **Added Honky Chonk Beardonkadonk ($CHONK, `5pSEZw1i…`) to the owner's winners** in
+  the narrative instructions. The bot alerted it early; owner: "really good", legit, a
+  quick in-and-out scalp. A news coin named after a bear from a National Park Service
+  post (via @Interior), launched ~8 min after the post and linked straight to it. It
+  did ~$520K volume in its first hour and reached ~$150K market cap. Pattern: a fresh
+  official or viral post, the coin named exactly after it, the post linked, and strong
+  early volume. That makes a good scalp, not a hold.
+- **Curve coins allowed again** (owner's call, after liking Baryx `GNAgBwuw…pump`: still on
+  its pump.fun curve, 463 holders, biggest wallet 4%, 1.8% launch bundle). Curve coins
+  still need 75+ holders and no wallet at 15%+; FOMO will show "pre-bonded" on them.
+- **Minimum holders lowered to 75** (owner's pick; was 200). The other FOMO-warning rules
+  stay: no alerts on bonding-curve coins, no wallet at 15%+.
 
 ## 2026-09-23
 
