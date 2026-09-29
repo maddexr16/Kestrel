@@ -1486,11 +1486,19 @@ def write_heartbeat():
 
 # ---------------------------------------------------------------------- card
 def best_pair(pairs):
-    """The Solana pair with the most liquidity (bonding curves count as 0)."""
+    """The Solana pair with the most liquidity (bonding curves count as 0).
+    Its 1h volume is replaced by the coin's 1h volume across ALL its pairs:
+    DexScreener counts each pool separately, so a coin that just graduated off
+    pump.fun looked like it had only a few minutes of volume and failed
+    "1h volume > market cap" (POLAR: ~$19K in the new pool vs ~$69K overall at
+    $53K, so it was called ~25 min later at ~$75K)."""
     pairs = [x for x in pairs or [] if x.get("chainId") == "solana"]
     if not pairs:
         return None
-    return max(pairs, key=lambda x: (x.get("liquidity") or {}).get("usd") or 0)
+    best = dict(max(pairs, key=lambda x: (x.get("liquidity") or {}).get("usd") or 0))
+    best["volume"] = dict(best.get("volume") or {},
+                          h1=sum((x.get("volume") or {}).get("h1") or 0 for x in pairs))
+    return best
 
 
 def passes_market(p):

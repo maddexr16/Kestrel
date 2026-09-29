@@ -19,12 +19,21 @@ without reading raw git log. Newest entries at the top. See also
   all top 20 holders were funded by 1–4-transaction hop wallets (33% of supply). 10 other
   live coins scored 0–9%. It was running uncommitted on the always-on PC from 09-29 12:41
   and blocked one coin in that time (TSUKI: 11 of the top 19 holders, 22%). Now committed.
+- **Fixed: freshly graduated coins were called late (PR #43, made 09-24, merged
+  today).** DexScreener counts volume per pool. Right after a pump.fun coin graduates,
+  its new pool shows only a few minutes of "1h volume", so the coin failed "1h volume >
+  market cap". The rule now uses the coin's 1h volume across all its pools. POLAR
+  (`3MPMS79f…pump`) at 01:21 (~$53K) had ~$69K total vs ~$19K in the new pool. With the
+  fix it passes then, instead of being called ~25 min later at ~$75K. The rule is no
+  stricter or looser, but a few more just-graduated coins will get through. The PR's
+  POLAR and NPCs winner entries were dropped in the merge, because both were already
+  added to `main` separately.
 - **The narrative check keeps going down because the Anthropic API credits run out.**
   Every call then fails with "Your credit balance is too low". The scanner logs
   "Narrative check skipped" and sends the coin anyway. The log shows three outages
   (times are the PC's local time): 09-26 18:31 to 09-27 14:06, 09-27 23:25 to 09-28
-  17:40, and **since 09-29 ~09:46 (still down)**. That's 268 skipped checks and 331
-  coins sent with no check. Until the credits at console.anthropic.com are topped up,
+  17:40, and 09-29 ~09:46 until the owner topped up that afternoon. That's 268 skipped checks and 331
+  coins sent with no check. Whenever the credits at console.anthropic.com run out,
   none of the owner's good/bad labels do anything.
 - **Added Dotsbook ($DOTSBOOK, `BLfojWur…`) to the owner's bad list:** "rugged". OpenAI
   posted "Your dot is ready to meet you." at 17:03 UTC. Between 17:11 and 17:20 the bot
