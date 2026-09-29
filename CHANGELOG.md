@@ -7,6 +7,29 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-29
 
+- **Bundles that hand their tokens to fresh wallets are now caught.** Owner: top 10 at
+  25–30% is fine if the coin isn't heavily bundled, but PAYR (`2R8L9V36…`) shouldn't
+  have been sent. (A 25–30% top 10 already passes; the limit is 50%.) Bubblemaps showed
+  one 219-wallet cluster holding 64%. The bot called it at ~$20K 5 minutes after launch
+  with a 🎯 winner match, and it was ~$4K 15 minutes later. Rebuilt from its first 1,787
+  successful transactions: 7 launch wallets bought 16.5%, then **three of them handed
+  their tokens to fresh wallets** instead of selling. So the bundle check saw them
+  "still holding" only 4.5%, under its 10% limit. The linked-wallet check saw nothing,
+  because the holders were aged 1000+-transaction or Binance-funded wallets, which it
+  skips on purpose. Changes:
+  - For each top holder, the linked-wallet check now looks at who signed the
+    transaction that first gave it the coin. If that was a launch wallet or a small
+    wallet (<1000 txns, so not a busy relay or trading-bot service), the holder is
+    linked.
+  - Tokens the launch wallets handed on count toward the bundle's 10% "still holds"
+    limit. PAYR: 2.9% + 7.6% = 10.5%, now rejected.
+  - Bug fix: the funding lookup asked Solana for version-0 transactions only. Newer
+    wallets send version-1 transactions, which were silently skipped (1,203 of PAYR's
+    1,787 were v1).
+  - The check's time limit went from 30 s to 45 s (it takes ~15–30 s on live coins).
+  - Tested on 9 live coins 12–81 minutes old: none rejected by the new rule. Still not
+    caught: wallets that buy from the curve on behalf of many others (PAYR had two).
+    They look the same as trading-bot relay wallets.
 - **New "Linked wallets" check (what Bubblemaps shows).** The launch-bundle check
   only sees the first 2 blocks. Bundlers also buy later from wallets they funded
   beforehand. At alert time, the bot now traces who first funded each of the top 20
