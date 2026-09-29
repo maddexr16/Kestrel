@@ -7,6 +7,10 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-29
 
+- **Removed the "🔁 waking up" feature (PR #63, see below).** Owner: "I don't want
+  it". It never went live (the scanner wasn't restarted in between). The bot is back
+  to only calling coins under 60 minutes old and under $180K. Super Inu stays in the
+  winners list as #22. Robinhood scanning is unaffected.
 - **Robinhood holder checks are on.** The owner's free Blockscout key is committed in
   `run_scanner.ps1` as `BLOCKSCOUT_API_KEY`. Robinhood coins now get the same holder
   rules as Solana:
