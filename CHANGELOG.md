@@ -5,6 +5,29 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-09-29
+
+- **The narrative check keeps going down because the Anthropic API credits run out.**
+  Every call then fails with "Your credit balance is too low". The scanner logs
+  "Narrative check skipped" and sends the coin anyway. The log shows three outages
+  (times are the PC's local time): 09-26 18:31 to 09-27 14:06, 09-27 23:25 to 09-28
+  17:40, and **since 09-29 ~09:46 (still down)**. That's 268 skipped checks and 331
+  coins sent with no check. Until the credits at console.anthropic.com are topped up,
+  none of the owner's good/bad labels do anything.
+- **Added Dotsbook ($DOTSBOOK, `BLfojWur…`) to the owner's bad list:** "rugged". OpenAI
+  posted "Your dot is ready to meet you." at 17:03 UTC. Between 17:11 and 17:20 the bot
+  sent four coins about it: Dots (`4oXRvXwW…`), dots. (`6r3BXkte…`), DOTSBOOK and Dot
+  (`HvB4QcpU…`). None went above its alert price (~$21–47K), and all were ~$4K an hour
+  later. All four went out during the credit outage. None had its own X or site. Their
+  names were all different, so the same-name copycat filter didn't catch them.
+  Lesson written in: a vague teaser from a big company gives a coin nothing exact to be
+  named after.
+- **Added Parasite ($PARASITE, `3kmygWKZ…`) to the owner's winners:** "did so good",
+  "such creative and new tech". Called ~$48K (it passed the narrative check), peaked
+  ~89x (~$4M), and was still ~$2M a day later. It's a launchpad for coins that trade
+  against another coin (the "host") instead of SOL, and every trade burns the host
+  token. Written in next to NPCs, YAP and launchdap as the top tech pattern.
+
 ## 2026-09-28
 
 - **Anthropic API key now committed in `run_scanner.ps1`** (owner's call; repo is

@@ -828,6 +828,17 @@ What has worked, based on the bot owner's own winners:
    that's viral on TikTok right now, named exactly, with the source video
    linked. A small account is fine when the thing it points at is big: judge
    the character's reach, not the poster's followers.
+20. Parasite ($PARASITE) -- owner: "did so good", "such creative and new tech
+   that grabbed everyone's attention". Called ~$48K and ran ~89x (~$4M peak),
+   24K+ holders. parasiteonsol.fun + X @parasitedotfun (made the day before,
+   ~2K followers, CA in its bio). A launchpad for "parasite" coins that trade
+   against another coin (their "host") instead of SOL: every trade pays a fee
+   in the host token and half of it is burned out of the host's supply, and
+   the treasury buys and burns $PARASITE. The site reads live stats from the
+   chain. -> strongest tech pattern, next to NPCs, YAP and launchdap: a brand
+   new idea nobody has seen, easy to explain in one line, live on day one,
+   and wired back into the coin (burns). New tech people haven't seen before
+   gets attention on its own. Flag coins like this.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
@@ -914,6 +925,18 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    audience of its own is just exit liquidity. Score it low. Compare Louis and
    JOLLY: named exactly after the fresh news itself, early, not a side-product
    of it.
+9. Dotsbook ($DOTSBOOK, BLfojWur...pump) -- owner: rugged, and the bot sent
+   "this kind of coin like 3 times". OpenAI posted a four-word teaser ("Your
+   dot is ready to meet you.") and within 17 minutes the bot sent four coins
+   on it: Dots, dots., DOTSBOOK and Dot. None had its own X or site (dots.
+   just linked OpenAI's post), none went a cent above the price it was called
+   at (~$21-47K), and all were ~$4K an hour later. They went out without this
+   check (API credits had run out). -> weak: a vague teaser from a big company
+   is not news with a subject yet, so there's nothing exact to name the coin
+   after, and every coin on it is a guess. When several coins are already
+   racing on the same post within minutes, a plain word from it ("dot") or a
+   "<word>book"-style spinoff owns nothing. Score it low. Compare Louis and
+   JOLLY: named after a concrete thing that was announced.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
