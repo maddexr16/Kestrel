@@ -7,6 +7,36 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-29
 
+- **Robinhood Chain coins are now scanned too, alongside Solana.** Owner asked for it
+  "doing the best you can", and said it must not mix with or affect the Solana coins.
+  So it's a separate scan:
+  - its own step in the loop (its errors are caught there)
+  - its own 2 worker threads
+  - its own called-coin list for 2x/3x replies (`rh_called` in the state file)
+
+  The only changes to existing code are an optional `chain` argument on
+  `social_check`/`is_copycat` (default Solana), one extra narrative-input line that
+  appears only for Robinhood coins, and saving `rh_called`. Old and new code give
+  identical results on Solana coins.
+  - **Finding coins:** GeckoTerminal new pools + 5-minute trending pools, every 30 s.
+    DexScreener doesn't list the Pons launchpad at all. It backs off for a minute if
+    GeckoTerminal rate-limits it, so Solana keeps its share of that limit. DexScreener
+    profiles/boosts on Robinhood are also picked up.
+  - **Filters:** the same market rules as Solana, the same socials rules, and the
+    same narrative check (told the coin is on Robinhood Chain).
+  - **Safety:** GoPlus rejects honeypots, can't-buy/can't-sell, >10% tax, creators
+    with past honeypots, owner-changeable balances, hidden owners and pausable
+    transfers. GoPlus has no data on most coins in their first minutes (1 of 12 in a
+    test). A coin made by a launchpad (Pons, Bankr, Clanker…) passes with a ⚠️. A
+    hand-deployed contract with no data is retried for 3 minutes, then rejected.
+  - **Not covered:** holder counts, top 10 % and bundles. Holder data needs a free
+    Blockscout key (dev.blockscout.com) set as `BLOCKSCOUT_API_KEY` in
+    `run_scanner.ps1`; the code uses it if present (untested without a key).
+    Bundle/linked-wallet checks are Solana-only.
+  - **Tested live:** 4 minutes saw 63 Robinhood coins (29 Pons, 30 Uniswap, 4 Bankr).
+    2 passed the market filters. One full card built: SIF, a Jensen Huang "SI
+    factories" news coin, scored 72/100 with a JOLLY match. The other had no socials
+    and was dropped. Cards start with 🟢 ROBINHOOD CHAIN.
 - **New: "🔁 waking up" alerts for older coins.** Owner asked why the bot never
   found Super Inu ($SI, `DEW9dSN6…`) early. It launched 09-21 at ~15:45 UTC and hit
   $3.5M within 35 minutes, before the scanner was even set up (first commit 16:26 UTC

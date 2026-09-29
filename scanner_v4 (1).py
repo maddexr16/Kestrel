@@ -1,4 +1,5 @@
 import base64
+import calendar
 import html
 import json
 import os
@@ -101,6 +102,26 @@ REVIVAL_MIN_HOUR_VOLUME = 50000
 REVIVAL_MIN_SPIKE = 4           # 1h volume >= 4x its average hourly volume before
 REVIVAL_MIN_1H_CHANGE = 25      # % price up in the last hour...
 REVIVAL_MIN_6H_CHANGE = 60      # ...or this much over 6h while still up in the last hour
+
+# ---- Robinhood Chain (owner, 2026-09-29) ----
+# A separate scan that never touches the Solana path: its own loop step (errors
+# caught on their own), its own worker threads, its own called-coin list. Coins
+# come from GeckoTerminal (new + 5-minute trending pools; DexScreener doesn't
+# list the Pons launchpad at all) and DexScreener profiles/boosts. Market rules
+# are the same as Solana's. Safety comes from GoPlus (honeypot, taxes, creator
+# history); RugCheck, the launch bundle and linked-wallet checks are Solana-only.
+# GoPlus usually has nothing on a coin in its first minutes, so a coin with no
+# GoPlus data only passes if a launchpad made its contract (Pons, Bankr...), not
+# a hand-deployed one. Holder counts need a free Blockscout key (dev.blockscout.com).
+ROBINHOOD_ENABLED = True
+BLOCKSCOUT_API_KEY = os.environ.get("BLOCKSCOUT_API_KEY", "")
+RH_EVERY = 30                   # seconds between GeckoTerminal polls (Solana shares its rate limit)
+RH_WORKERS = 2                  # own threads, so Robinhood checks never queue behind Solana's
+RH_MIN_LIQUIDITY = 5000         # launchpad curve reserves count as liquidity here
+RH_MAX_TAX_PCT = 10             # reject buy/sell tax above this
+RH_GOPLUS_TRIES = 3             # minutes to wait for GoPlus data on a hand-deployed contract
+RH_LAUNCHPAD_DEXES = ("pons", "bankr", "clanker", "virtuals", "hoodit", "o1-launchpad",
+                      "easya-kickstart", "mint-club", "frontier-fun", "clank-trade")
 
 # ---- Uptime alerts ----
 # A "still running" ping every HEARTBEAT_MINUTES (0 disables it), plus a
@@ -241,6 +262,7 @@ early_no_socials = set()  # early-feed coins with no X/website in their metadata
 in_flight = set()   # coins currently being fully checked by a worker
 retry_at = {}       # mint -> don't recheck before this time (e.g. too few holders yet)
 called = {}         # mint -> {mcap, msg_id, symbol, at, best}: alerts to follow for 2x/3x/...
+rh_called = {}      # same, for Robinhood Chain coins (+ "pool"), followed separately
 alert_counts = {"sent": 0, "winner": 0}  # since start, shown in the hourly heartbeat
 
 
@@ -1300,6 +1322,8 @@ def narrative_check(name, symbol, soc, image_url, market):
         f"Age: {market['age_min']:.0f} minutes | Market cap: ${market['mcap']:,.0f} | "
         f"Last 5m: ${market['vol_5m']:,.0f} volume, {market['buys_5m']} buys / {market['sells_5m']} sells",
     ]
+    if market.get("chain"):
+        lines.append(f"Chain: {market['chain']} (not Solana)")
     wk = market.get("waking")
     if wk:
         lines.append(
@@ -1397,8 +1421,8 @@ def _claude():
     return _claude_client
 
 
-def is_copycat(mint, name, created):
-    """True if an older Solana token with the same name and real liquidity exists."""
+def is_copycat(mint, name, created, chain="solana"):
+    """True if an older token on the same chain with the same name and real liquidity exists."""
     try:
         data = requests.get(
             "https://api.dexscreener.com/latest/dex/search",
@@ -1408,7 +1432,9 @@ def is_copycat(mint, name, created):
     except Exception:
         return False
     for o in data.get("pairs") or []:
-        if o.get("chainId") != "solana" or o["baseToken"]["address"] == mint:
+        same = (o["baseToken"]["address"] == mint if chain == "solana"
+                else o["baseToken"]["address"].lower() == mint.lower())  # 0x case varies
+        if o.get("chainId") != chain or same:
             continue
         if o["baseToken"]["name"].strip().lower() != name.strip().lower():
             continue
@@ -1419,7 +1445,7 @@ def is_copycat(mint, name, created):
     return False
 
 
-def social_check(mint, name, p, profile, created):
+def social_check(mint, name, p, profile, created, chain="solana"):
     """(True, info) / (False, reason) / (None, reason if temporary).
     A token doesn't need a website or Twitter account to pass -- but whichever
     of those it does have still has to hold up (no squatting, no copycat name,
@@ -1432,7 +1458,7 @@ def social_check(mint, name, p, profile, created):
     # over a small July coin with the same name. It still has to pass every
     # volume/trend, holder and bundle check like any other coin; the card just
     # notes the shared name.
-    shares_name = is_copycat(mint, name, created)
+    shares_name = is_copycat(mint, name, created, chain)
 
     flags = []
     tw = None
@@ -1548,6 +1574,7 @@ def load_state():
                 target.add(mint)
                 _state_times[mint] = ts
     called.update(d.get("called") or {})
+    rh_called.update(d.get("rh_called") or {})
 
 
 def save_state():
@@ -1565,7 +1592,7 @@ def save_state():
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"seen": {m: _state_times[m] for m in seen},
                        "rejected": {m: _state_times[m] for m in rejected},
-                       "called": dict(called)}, f)
+                       "called": dict(called), "rh_called": dict(rh_called)}, f)
         os.replace(tmp, STATE_FILE)  # never leave a half-written file behind
     except Exception:
         pass
@@ -2066,6 +2093,361 @@ def check_and_send(mint, profile, p, source):
         in_flight.discard(mint)
 
 
+# ------------------------------------------------------------ Robinhood Chain
+_rh = {"next_poll": 0.0, "backoff_until": 0.0, "next_multiples": 0.0}
+rh_goplus_tries = {}  # token -> times GoPlus had no data yet
+
+
+def rh_gecko(path, params=None):
+    """One GeckoTerminal call for Robinhood; on a rate limit, Robinhood backs
+    off for a minute so it doesn't eat into Solana's share of the limit."""
+    if time.time() < _rh["backoff_until"]:
+        return None
+    try:
+        r = requests.get("https://api.geckoterminal.com/api/v2/networks/robinhood/" + path,
+                         params=params, timeout=10)
+    except Exception:
+        return None
+    if r.status_code == 429:
+        _rh["backoff_until"] = time.time() + 60
+        return None
+    return r.json() if r.status_code == 200 else None
+
+
+def rh_from_gecko(pool):
+    """A GeckoTerminal pool as the coin record the Robinhood checks use."""
+    a = pool.get("attributes") or {}
+    rel = pool.get("relationships") or {}
+    token = ((rel.get("base_token") or {}).get("data") or {}).get("id", "")[len("robinhood_"):]
+    num = lambda v: float(v or 0)
+    tx = a.get("transactions") or {}
+    vol = a.get("volume_usd") or {}
+    try:
+        created = calendar.timegm(time.strptime(a["pool_created_at"], "%Y-%m-%dT%H:%M:%SZ"))
+    except Exception:
+        return None
+    return {
+        "token": token.lower(), "address": token, "pool": a.get("address"),
+        "dex": ((rel.get("dex") or {}).get("data") or {}).get("id", ""),
+        "symbol": (a.get("name") or "?").split(" / ")[0], "name": None,
+        "created": created, "mcap": num(a.get("market_cap_usd")) or num(a.get("fdv_usd")),
+        "liq": num(a.get("reserve_in_usd")), "price": a.get("base_token_price_usd"),
+        "vol": {k: num(vol.get(k)) for k in ("m5", "h1", "h24")},
+        "tx": {k: tx.get(k) or {} for k in ("m5", "h1")},
+        "change_h1": num((a.get("price_change_percentage") or {}).get("h1")),
+        "url": f"https://www.geckoterminal.com/robinhood/pools/{a.get('address')}",
+        "links": [], "desc": "", "image": None,
+    }
+
+
+def rh_from_dexscreener(p):
+    """A DexScreener Robinhood pair as the same record (Uniswap coins, profiles)."""
+    info = p.get("info") or {}
+    links = [{"type": "website", "url": w.get("url")} for w in info.get("websites") or []]
+    links += [{"type": s.get("type") or "", "url": s.get("url")} for s in info.get("socials") or []]
+    tx = p.get("txns") or {}
+    return {
+        "token": p["baseToken"]["address"].lower(), "address": p["baseToken"]["address"],
+        "pool": p.get("pairAddress"), "dex": p.get("dexId") or "",
+        "symbol": p["baseToken"]["symbol"], "name": p["baseToken"]["name"],
+        "created": (p.get("pairCreatedAt") or 0) / 1000,
+        "mcap": p.get("marketCap") or p.get("fdv") or 0,
+        "liq": (p.get("liquidity") or {}).get("usd") or 0, "price": p.get("priceUsd"),
+        "vol": {k: (p.get("volume") or {}).get(k) or 0 for k in ("m5", "h1", "h24")},
+        "tx": {k: tx.get(k) or {} for k in ("m5", "h1")},
+        "change_h1": (p.get("priceChange") or {}).get("h1") or 0,
+        "url": p.get("url"), "links": links, "desc": "", "image": info.get("imageUrl"),
+    }
+
+
+def rh_passes_market(c):
+    """Solana's market rules, applied to a Robinhood coin. Age in minutes or None."""
+    age_min = (time.time() - c["created"]) / 60
+    mcap, h1, m5 = c["mcap"], c["vol"]["h1"], c["vol"]["m5"]
+    b1, s1 = c["tx"]["h1"].get("buys", 0), c["tx"]["h1"].get("sells", 0)
+    b5, s5 = c["tx"]["m5"].get("buys", 0), c["tx"]["m5"].get("sells", 0)
+    if age_min > MAX_AGE_MINUTES or c["liq"] < RH_MIN_LIQUIDITY:
+        return None
+    if not (MIN_MCAP <= mcap <= MAX_MCAP) or h1 < MIN_HOUR_VOLUME or h1 <= mcap:
+        return None
+    if h1 / mcap > MAX_VOL_TO_MCAP or b1 < MIN_HOUR_BUYS or b1 <= s1:
+        return None
+    if m5 < MIN_5M_VOLUME or m5 < MIN_5M_VOL_TO_MCAP * mcap:
+        return None
+    if REQUIRE_5M_ABOVE_HOURLY_PACE and m5 < h1 / 12:
+        return None
+    if b5 < MIN_5M_BUYS or b5 <= s5:
+        return None
+    return age_min
+
+
+def rh_security(c):
+    """GoPlus honeypot/tax/creator checks, plus holders from Blockscout if a
+    key is set. (True, info) / (False, reason) / (None, reason = try later)."""
+    try:
+        g = (requests.get("https://api.gopluslabs.io/api/v1/token_security/4663",
+                          params={"contract_addresses": c["token"]}, timeout=15)
+             .json().get("result") or {}).get(c["token"]) or {}
+    except Exception:
+        g = {}
+    info = {"goplus": bool(g), "warnings": [], "holders": None, "top10": None}
+    if g:
+        for key, why in (("is_honeypot", "honeypot"), ("cannot_buy", "can't be bought"),
+                         ("cannot_sell_all", "can't sell all"), ("honeypot_with_same_creator",
+                         "creator made honeypots before"), ("owner_change_balance",
+                         "owner can change balances"), ("hidden_owner", "hidden owner"),
+                         ("selfdestruct", "can self-destruct"), ("transfer_pausable", "transfers can be paused")):
+            if g.get(key) == "1":
+                return False, f"GoPlus: {why}"
+        for key in ("buy_tax", "sell_tax"):
+            try:
+                if float(g.get(key) or 0) * 100 > RH_MAX_TAX_PCT:
+                    return False, f"GoPlus: {key.replace('_', ' ')} {float(g[key]) * 100:.0f}%"
+            except ValueError:
+                pass
+        if g.get("is_open_source") == "0":
+            info["warnings"].append("contract source not verified")
+        if g.get("is_mintable") == "1":
+            info["warnings"].append("more can be minted")
+    elif not any(c["dex"].startswith(d) for d in RH_LAUNCHPAD_DEXES):
+        rh_goplus_tries[c["token"]] = rh_goplus_tries.get(c["token"], 0) + 1
+        if rh_goplus_tries[c["token"]] >= RH_GOPLUS_TRIES:
+            return False, "hand-deployed contract and GoPlus still has no data on it"
+        return None, "no GoPlus data yet"
+    else:
+        info["warnings"].append("no GoPlus data yet (launchpad contract)")
+
+    if BLOCKSCOUT_API_KEY:
+        try:
+            base = f"https://api.blockscout.com/4663/api/v2/tokens/{c['address']}"
+            t = requests.get(base, params={"apikey": BLOCKSCOUT_API_KEY}, timeout=10).json()
+            hs = requests.get(base + "/holders", params={"apikey": BLOCKSCOUT_API_KEY}, timeout=10).json()
+            supply = float(t.get("total_supply") or 0)
+            info["holders"] = int(t.get("holders_count") or t.get("holders") or 0) or None
+            if supply:
+                # Leave out the pool itself (its address holds the unsold curve / LP).
+                pcts = [float(h["value"]) / supply * 100 for h in hs.get("items") or []
+                        if (h.get("address") or {}).get("hash", "").lower() != (c["pool"] or "").lower()
+                        and not (h.get("address") or {}).get("is_contract")]
+                info["top10"] = sum(pcts[:10])
+                if pcts and pcts[0] >= MAX_SINGLE_HOLDER_PCT:
+                    return False, f"one wallet owns {pcts[0]:.0f}%"
+                if info["top10"] > MAX_TOP10_PERCENT:
+                    return False, f"top 10 holders own {info['top10']:.0f}%"
+            if info["holders"] and info["holders"] < MIN_HOLDERS:
+                return None, f"only {info['holders']} holders (need {MIN_HOLDERS})"
+        except Exception:
+            pass
+    return True, info
+
+
+def rh_make_card(c):
+    """The full Robinhood checks and alert text, or None. Same order as
+    Solana's make_card: market (done by the caller), socials, security, narrative."""
+    age_min = rh_passes_market(c)
+    if age_min is None:
+        return None
+    ti = ((rh_gecko(f"tokens/{c['address']}/info") or {}).get("data") or {}).get("attributes") or {}
+    c["name"] = c["name"] or ti.get("name") or c["symbol"]
+    c["desc"] = ti.get("description") or ""
+    c["image"] = c["image"] or ti.get("image_url")
+    for w in ti.get("websites") or []:
+        c["links"].append({"type": "website", "url": w})
+    if ti.get("twitter_handle"):
+        c["links"].append({"type": "twitter", "url": "https://x.com/" + ti["twitter_handle"]})
+    if ti.get("telegram_handle"):
+        c["links"].append({"type": "telegram", "url": "https://t.me/" + ti["telegram_handle"]})
+    name, symbol, token = c["name"], c["symbol"], c["token"]
+    if REQUIRE_SOCIALS_FOR_EARLY and not any(
+            l["type"] in ("twitter", "website") or host_of(l["url"] or "") in TWITTER_HOSTS
+            for l in c["links"]):
+        rejected.add(token)
+        return None
+
+    profile = {"description": c["desc"], "links": c["links"], "icon": c["image"]}
+    ok, soc = social_check(token, name, {"info": {}}, profile, c["created"] * 1000, chain="robinhood")
+    if ok is False:
+        rejected.add(token)
+        print(f"Rejected {symbol} (Robinhood): {soc}")
+        return None
+    if ok is None:
+        attempts[token] = attempts.get(token, 0) + 1
+        if attempts[token] >= 3:
+            rejected.add(token)
+        print(f"Skipped {symbol} (Robinhood) for now: {soc}")
+        return None
+
+    s_ok, sec = rh_security(c)
+    if s_ok is False:
+        rejected.add(token)
+        print(f"Rejected {symbol} (Robinhood): {sec}")
+        return None
+    if s_ok is None:
+        retry_at[token] = time.time() + 60
+        print(f"Skipped {symbol} (Robinhood) for now: {sec}")
+        return None
+
+    market = {"age_min": age_min, "mcap": c["mcap"], "vol_5m": c["vol"]["m5"],
+              "buys_5m": c["tx"]["m5"].get("buys", 0), "sells_5m": c["tx"]["m5"].get("sells", 0),
+              "chain": "Robinhood Chain"}
+    n_ok, narrative = narrative_check(name, symbol, soc, c["image"], market)
+    if n_ok is False:
+        rejected.add(token)
+        print(f"Rejected {symbol} (Robinhood): {narrative}")
+        return None
+    if n_ok is None:
+        print(f"Narrative check skipped for {symbol} (Robinhood): {narrative}")
+
+    match = winner_match(narrative) if n_ok else None
+    match_block = (f"\n🎯 <b>Looks like a past winner: ${html.escape(match)}</b>\n"
+                   f"<i>{html.escape(narrative.get('winner_reason') or '')}</i>") if match else ""
+    if n_ok:
+        narrative_block = (
+            f"\n<b>Narrative</b> <code>{narrative['narrative_score']}/100</code> · "
+            f"{html.escape(narrative['category'].replace('_', ' '))}"
+            f"{' · 🔥 trending' if narrative['trending'] else ''}\n"
+            f"├ {html.escape(narrative['summary'])}\n"
+            + (f"├ ⚠️ {html.escape('; '.join(narrative['red_flags']))}\n" if narrative["red_flags"] else "")
+            + f"└ <i>{html.escape(narrative['evidence'])}</i>\n")
+    else:
+        narrative_block = f"\n<i>Narrative not checked ({html.escape(narrative)})</i>\n"
+    handle = soc["handle"]
+    tw_line = (f"<a href=\"https://x.com/{handle}\">@{handle}</a>" if handle else "none")
+    web_line = (f"<a href=\"{html.escape(soc['website'])}\">{html.escape(host_of(soc['website']))}</a> ✅"
+                if soc["website"] else "none ⚠️")
+    desc_block = f"\n<i>{html.escape(soc['desc'][:140])}</i>" if soc["desc"] else ""
+    flags = soc["flags"] + sec["warnings"]
+    flags_block = ("\n<b>Flags</b>\n" + "\n".join("⚠️ " + html.escape(f) for f in flags)) if flags else ""
+    b5, s5 = c["tx"]["m5"].get("buys", 0), c["tx"]["m5"].get("sells", 0)
+    b1, s1 = c["tx"]["h1"].get("buys", 0), c["tx"]["h1"].get("sells", 0)
+    top10 = f"<code>{sec['top10']:.0f}%</code>" if sec["top10"] is not None else "n/a (needs Blockscout key)"
+    holders = f"<code>{sec['holders']}</code>" if sec["holders"] else "n/a"
+    explorer = f"https://robinhoodchain.blockscout.com/token/{c['address']}"
+
+    text = f"""🟢 <b>ROBINHOOD CHAIN</b>
+<b>{html.escape(name)}</b> (${html.escape(symbol)})
+└ Scanner | {fmt_age(age_min)} old · {html.escape(c['dex'])}{match_block}{desc_block}
+
+<b>Stats</b>
+├ USD    <code>${c['price'] or '?'}</code> ({c['change_h1']:.0f}%)
+├ MC     <code>${c['mcap']:,.0f}</code>
+├ LP     <code>${c['liq']:,.0f}</code>
+├ 5M     <code>${c['vol']['m5']:,.0f}</code>  🅑{b5} 🅢{s5}
+└ 1H     <code>${c['vol']['h1']:,.0f}</code>  🅑{b1} 🅢{s1}
+{narrative_block}
+<b>Socials</b>
+├ X   {tw_line}
+└ Web {web_line}
+{flags_block}
+<b>Security</b> <i>(GoPlus; Solana's RugCheck/bundle checks don't cover this chain)</i>
+├ GoPlus   {"honeypot/tax/creator checks passed ✅" if sec["goplus"] else "no data yet ⚠️"}
+├ Top 10   {top10}
+└ Holders  {holders}
+
+<a href="{c['url']}">Chart</a> • <a href="{explorer}">Blockscout</a> • <a href="https://gopluslabs.io/token-security/4663/{c['address']}">GoPlus</a>
+<code>{c['address']}</code>
+
+<i>Robinhood Chain coin. Holder, bundle and linked-wallet checks are Solana-only for now. Verify manually before buying.</i>"""
+    return text, c["image"], bool(match)
+
+
+def rh_check_and_send(c):
+    """Worker thread for one Robinhood coin."""
+    token = c["token"]
+    try:
+        result = rh_make_card(c)
+        if result:
+            text, image_url, matched = result
+            seen.add(token)
+            msg_id = send(text, image_url)
+            if msg_id:
+                print("Sent:", c["address"], "(robinhood)" + (" [winner match]" if matched else ""))
+                alert_counts["sent"] += 1
+                alert_counts["winner"] += matched
+                rh_called[token] = {"mcap": c["mcap"], "msg_id": msg_id, "symbol": c["symbol"],
+                                    "at": time.time(), "best": 1, "pool": c["pool"]}
+            else:
+                print("Delivery NOT confirmed for", c["address"], "-- see error above")
+    except Exception as e:
+        print(f"Error checking Robinhood {c.get('address')}:", e)
+    finally:
+        in_flight.discard(token)
+
+
+def rh_scan(rh_pool):
+    """One Robinhood pass (at most every RH_EVERY seconds): new + trending
+    pools from GeckoTerminal, profiled/boosted coins from DexScreener."""
+    now = time.time()
+    if now < _rh["next_poll"]:
+        return
+    _rh["next_poll"] = now + RH_EVERY
+    coins = {}
+    for path, params in (("new_pools", {"page": 1}), ("trending_pools", {"duration": "5m"})):
+        for pool in (rh_gecko(path, params) or {}).get("data") or []:
+            c = rh_from_gecko(pool)
+            # Keep each coin's busiest pool, with 1h volume summed across its pools.
+            if c and c["token"]:
+                old = coins.get(c["token"])
+                if old and old["pool"] != c["pool"]:
+                    total_h1 = old["vol"]["h1"] + c["vol"]["h1"]
+                    if c["liq"] > old["liq"]:
+                        old = c
+                    old["vol"]["h1"] = total_h1
+                coins[c["token"]] = old or c
+    try:
+        listed = [t["tokenAddress"] for url in ("token-profiles/latest/v1", "token-boosts/latest/v1")
+                  for t in requests.get("https://api.dexscreener.com/" + url, timeout=10).json()
+                  if t.get("chainId") == "robinhood"]
+        if listed:
+            pairs = requests.get("https://api.dexscreener.com/tokens/v1/robinhood/"
+                                 + ",".join(list(dict.fromkeys(listed))[:30]), timeout=10).json()
+            best = {}
+            for p in pairs if isinstance(pairs, list) else []:
+                a = p["baseToken"]["address"].lower()
+                if a not in best or ((p.get("liquidity") or {}).get("usd") or 0) > \
+                        ((best[a].get("liquidity") or {}).get("usd") or 0):
+                    best[a] = p
+            for a, p in best.items():
+                coins.setdefault(a, rh_from_dexscreener(p))
+    except Exception as e:
+        print("Robinhood DexScreener feed error:", e)
+
+    for token, c in coins.items():
+        if (token in seen or token in rejected or token in in_flight or token in rh_called
+                or retry_at.get(token, 0) > now or rh_passes_market(c) is None):
+            continue
+        in_flight.add(token)
+        rh_pool.submit(rh_check_and_send, c)
+
+
+def rh_check_multiples():
+    """2x/3x/... replies for called Robinhood coins (once a minute)."""
+    now = time.time()
+    for t in [t for t, c in list(rh_called.items()) if now - c["at"] > MULTIPLE_TRACK_HOURS * 3600]:
+        rh_called.pop(t, None)
+    if not rh_called or now < _rh["next_multiples"]:
+        return
+    _rh["next_multiples"] = now + 60
+    pools = {c["pool"]: t for t, c in rh_called.items() if c.get("pool")}
+    data = rh_gecko("pools/multi/" + ",".join(list(pools)[:30])) or {}
+    for pool in data.get("data") or []:
+        c = rh_from_gecko(pool)
+        called_c = rh_called.get((c or {}).get("token"))
+        if not c or not called_c or not called_c["mcap"] or not c["mcap"]:
+            continue
+        multiple = int(c["mcap"] // called_c["mcap"])
+        if multiple < 2 or multiple <= called_c["best"]:
+            continue
+        text = (f"🚀 <b>${html.escape(called_c['symbol'])}</b> did <b>{multiple}x</b> since the call\n"
+                f"${fmt_num(called_c['mcap'])} → ${fmt_num(c['mcap'])} in {fmt_duration(now - called_c['at'])}")
+        if _telegram("sendMessage", json={
+                "chat_id": CHAT_ID, "text": text, "parse_mode": "HTML",
+                "reply_to_message_id": called_c["msg_id"], "allow_sending_without_reply": True,
+                "disable_web_page_preview": True}):
+            called_c["best"] = multiple
+            print(f"Multiple: {called_c['symbol']} {multiple}x ({c['address']}, robinhood)")
+
+
 def scan_once(pool):
     """One pass: gather candidates from both feeds, bulk-check their market
     stats, and hand every coin that passes to the worker pool."""
@@ -2127,6 +2509,7 @@ def main():
     last_heartbeat_sent = start_time
     print("Running... press Ctrl+C to stop.")
     pool = ThreadPoolExecutor(max_workers=CHECK_WORKERS)
+    rh_pool = ThreadPoolExecutor(max_workers=RH_WORKERS)
     if websocket is not None:
         threading.Thread(target=pumpportal_stream, daemon=True).start()
     else:
@@ -2142,6 +2525,12 @@ def main():
                 check_multiples()
             except Exception as e:
                 print("Multiple check error:", e)
+            if ROBINHOOD_ENABLED:  # separate from Solana: its errors stop here
+                try:
+                    rh_scan(rh_pool)
+                    rh_check_multiples()
+                except Exception as e:
+                    print("Robinhood scan error (Solana unaffected):", e)
 
             write_heartbeat()  # cheap local write every loop -- no network call
             save_state()
