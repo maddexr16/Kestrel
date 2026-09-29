@@ -7,6 +7,17 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-29
 
+- **Robinhood holder checks are on.** The owner's free Blockscout key is committed in
+  `run_scanner.ps1` as `BLOCKSCOUT_API_KEY`. Robinhood coins now get the same holder
+  rules as Solana:
+  - reject if one wallet holds ≥15%
+  - reject if the top 10 hold >50% (pool, launchpad and other contracts left out)
+  - wait until the coin has 75 holders
+
+  Blockscout leaves total supply empty on brand-new coins, so it's worked out from
+  market cap ÷ price. Tested: SIF (the 72/100 test card) is now rejected because one
+  ordinary wallet holds 79%. On Pons coins the launchpad's curve contract (~57%) is
+  correctly left out.
 - **Robinhood Chain coins are now scanned too, alongside Solana.** Owner asked for it
   "doing the best you can", and said it must not mix with or affect the Solana coins.
   So it's a separate scan:
@@ -29,7 +40,7 @@ without reading raw git log. Newest entries at the top. See also
     transfers. GoPlus has no data on most coins in their first minutes (1 of 12 in a
     test). A coin made by a launchpad (Pons, Bankr, Clanker…) passes with a ⚠️. A
     hand-deployed contract with no data is retried for 3 minutes, then rejected.
-  - **Not covered:** holder counts, top 10 % and bundles. Holder data needs a free
+  - **Not covered at first:** holder counts, top 10 % and bundles. Holder data needs a free
     Blockscout key (dev.blockscout.com) set as `BLOCKSCOUT_API_KEY` in
     `run_scanner.ps1`; the code uses it if present (untested without a key).
     Bundle/linked-wallet checks are Solana-only.
