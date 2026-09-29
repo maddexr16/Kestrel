@@ -7,6 +7,18 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-29
 
+- **New "Linked wallets" check (what Bubblemaps shows).** The launch-bundle check
+  only sees the first 2 blocks. Bundlers also buy later from wallets they funded
+  beforehand. At alert time, the bot now traces who first funded each of the top 20
+  holders. It counts a holder as "linked" if that first SOL came from a throwaway wallet
+  (≤5 transactions ever), from the same small wallet as another top holder, or in the
+  exact same odd amount as another top holder. Busy funders (1000+ transactions, such as
+  exchange hot wallets) are never used to link wallets. The coin is **rejected at ≥15%
+  of supply** in linked wallets and gets a ⚠️ at ≥5%. The alert card has a new "Linked
+  wallets" line. Found on `4U6n3SPm…` (sent 09-28, dumped in 10 minutes): at +3 minutes
+  all top 20 holders were funded by 1–4-transaction hop wallets (33% of supply). 10 other
+  live coins scored 0–9%. It was running uncommitted on the always-on PC from 09-29 12:41
+  and blocked one coin in that time (TSUKI: 11 of the top 19 holders, 22%). Now committed.
 - **The narrative check keeps going down because the Anthropic API credits run out.**
   Every call then fails with "Your credit balance is too low". The scanner logs
   "Narrative check skipped" and sends the coin anyway. The log shows three outages

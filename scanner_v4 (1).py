@@ -131,6 +131,26 @@ BUNDLE_WARN_PCT = 10            # show a warning if launch wallets bought >= thi
 BUNDLE_MAX_PAGES = 50           # give up past 50k txns (~0.2s per 1k, so ~10s worst case)
 BUNDLE_TIME_BUDGET = 60         # seconds; if it can't finish, flag it, don't reject
 
+# ---- Linked-wallet filter (what Bubblemaps shows) ----
+# The launch-bundle check only sees the first 2 blocks. Bundlers also buy
+# later from wallets they funded beforehand, so this looks at who funded the
+# top holders AT ALERT TIME. A holder counts as "linked" if its first SOL came
+# from (a) a throwaway wallet with only a handful of txns ever (a one-shot hop),
+# (b) the same small wallet that funded another top holder, or (c) the exact
+# same odd amount as another top holder. Busy funders (1000+ txns) are never
+# used to link wallets: exchange hot wallets (Binance 5tzFkiKs..., etc.) fund
+# thousands of unrelated buyers, and there's no free way to tell them apart
+# from a busy bundler wallet. Found on 4U6n3SPm (sent 2026-09-28, dumped in 10
+# minutes; Bubblemaps showed it clustered): at +3 min all top 20 holders were
+# funded by 1-4-txn hop wallets (33% of supply), 4 of them with exactly
+# 0.00089088 SOL. 10 other live coins: 0-9%.
+LINKED_TOP_HOLDERS = 20         # how many top holders to trace
+LINKED_MAX_PCT = 15             # reject if linked holders hold >= this % of supply
+LINKED_WARN_PCT = 5             # show a warning at >= this %
+LINKED_HOP_MAX_TXNS = 5         # a funder with <= this many txns ever is a throwaway hop
+LINKED_OLD_WALLET_TXNS = 1000   # holders with this many txns are established traders; skipped
+LINKED_TIME_BUDGET = 30         # seconds; if it can't finish, flag it, don't reject
+
 # ---- Narrative filter (needs ANTHROPIC_API_KEY) ----
 # Claude reads the description, website text, every link, the logo, GitHub
 # stats (if linked), and can web-search whether the theme is trending or the
@@ -484,6 +504,79 @@ def launch_bundle_check(mint, report):
                        f"at launch and still hold {held_pct:.0f}%")
     if bought_pct >= BUNDLE_MAX_BOUGHT_PCT:
         return False, f"launch bundle: {len(bought)} wallets bought {bought_pct:.0f}% at launch"
+    return True, info
+
+
+def first_funding(wallet):
+    """(funder, lamports) of the SOL transfer that created/funded `wallet`,
+    ("old", None) if it has too much history to be a fresh wallet, or
+    (None, None) if it can't be told."""
+    sigs = rpc("getSignaturesForAddress", [wallet, {"limit": LINKED_OLD_WALLET_TXNS}])
+    if not sigs:
+        return None, None
+    if len(sigs) >= LINKED_OLD_WALLET_TXNS:
+        return "old", None
+    tx = rpc("getTransaction", [sigs[-1]["signature"], {
+        "encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}])
+    if not tx:
+        return None, None
+    inner = [i for x in (tx.get("meta") or {}).get("innerInstructions") or [] for i in x["instructions"]]
+    for ins in tx["transaction"]["message"]["instructions"] + inner:
+        p = ins.get("parsed")
+        if ins.get("program") != "system" or not isinstance(p, dict):
+            continue
+        info = p.get("info") or {}
+        if wallet in (info.get("destination"), info.get("newAccount")):
+            return info.get("source"), info.get("lamports")
+    return None, None
+
+
+def linked_wallet_check(mint, report):
+    """How much supply the top holders hold that were funded by throwaway hop
+    wallets, a shared funder, or an identical odd amount -- the clusters
+    Bubblemaps draws. Same (True/False/None, info/reason) shape as
+    launch_bundle_check."""
+    deadline = time.time() + LINKED_TIME_BUDGET
+    pools = pool_accounts(report)
+    holders = [h for h in report.get("topHolders") or []
+               if h.get("owner") and h["owner"] not in pools][:LINKED_TOP_HOLDERS]
+    if not holders:
+        return None, "no holder info"
+
+    with ThreadPoolExecutor(6) as ex:
+        funding = list(ex.map(lambda h: first_funding(h["owner"]), holders))
+    if time.time() > deadline:
+        return None, "linked-wallet check timed out"
+    funders = {f for f, _ in funding if f and f != "old"}
+    with ThreadPoolExecutor(6) as ex:
+        txns = dict(zip(funders, ex.map(
+            lambda f: len(rpc("getSignaturesForAddress", [f, {"limit": LINKED_OLD_WALLET_TXNS}]) or []),
+            funders)))
+    if time.time() > deadline:
+        return None, "linked-wallet check timed out"
+
+    by_funder, by_amount = {}, {}
+    for h, (f, lam) in zip(holders, funding):
+        if f and f != "old" and 0 < txns[f] < LINKED_OLD_WALLET_TXNS:
+            by_funder.setdefault(f, []).append(h["owner"])
+        # Round amounts (0.1 SOL steps) are too common to link wallets by.
+        if lam and lam % 100_000_000:
+            by_amount.setdefault(lam, []).append(h["owner"])
+    linked = set()
+    for group in list(by_funder.values()) + list(by_amount.values()):
+        if len(group) > 1:
+            linked.update(group)
+    hops = {h["owner"] for h, (f, _) in zip(holders, funding)
+            if f and f != "old" and 0 < txns[f] <= LINKED_HOP_MAX_TXNS}
+    linked |= hops
+
+    pct = {h["owner"]: h.get("pct", 0) for h in holders}
+    linked_pct = sum(pct[o] for o in linked)
+    info = {"wallets": len(linked), "pct": linked_pct, "hops": len(hops), "checked": len(holders)}
+    if linked_pct >= LINKED_MAX_PCT:
+        return False, (f"linked wallets: {len(linked)} of the top {len(holders)} holders "
+                       f"({linked_pct:.0f}% of supply) share funding"
+                       + (f", {len(hops)} via throwaway wallets" if hops else ""))
     return True, info
 
 
@@ -1615,6 +1708,16 @@ def make_card(mint, profile, p=None, source="profile"):
     if b_ok is None:
         print(f"Bundle check incomplete for {symbol}: {bundle}")
 
+    # Linked wallets -- catches bundles bought after launch (funded beforehand),
+    # and still runs when the launch check couldn't finish.
+    l_ok, linked = linked_wallet_check(mint, info["report"])
+    if l_ok is False:
+        rejected.add(mint)
+        print(f"Rejected {symbol}: {linked}")
+        return None
+    if l_ok is None:
+        print(f"Linked-wallet check incomplete for {symbol}: {linked}")
+
     # Narrative check last -- it's the only step that costs real money per
     # call, so it only runs on tokens that already passed everything else.
     image_url = pick_logo(mint, p, profile)
@@ -1700,6 +1803,15 @@ def make_card(mint, profile, p=None, source="profile"):
         bundle_line = (f"{bundle['wallets']} wallets bought <code>{bundle['bought_pct']:.1f}%</code>, "
                        f"still hold <code>{bundle['held_pct']:.1f}%</code> {mark}")
 
+    if l_ok is None:
+        linked_line = f"❓ not checked ({html.escape(linked)})"
+    elif linked["wallets"] == 0:
+        linked_line = f"none in top {linked['checked']} ✅"
+    else:
+        mark = "⚠️" if linked["pct"] >= LINKED_WARN_PCT else "✅"
+        linked_line = (f"{linked['wallets']} of top {linked['checked']} hold <code>{linked['pct']:.1f}%</code> {mark}"
+                       + (f" ({linked['hops']} via throwaway wallets)" if linked["hops"] else ""))
+
     text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
 └ Scanner | {fmt_age(age_min)} old · {"new-launch feed ⚡" if source == "early" else "DexScreener profile"}{match_block}{desc_block}
 
@@ -1723,12 +1835,13 @@ def make_card(mint, profile, p=None, source="profile"):
 ├ RugCheck warn <code>{info['warnings']}</code>
 ├ Insiders      <code>{info['report'].get('graphInsidersDetected') or 0}</code>
 ├ Launch bundle {bundle_line}
+├ Linked wallets {linked_line}
 └ DEX Paid      {dex_paid}
 
 <a href="{p['url']}">DexScreener</a> • <a href="https://solscan.io/token/{mint}">Solscan</a> • <a href="https://rugcheck.xyz/tokens/{mint}">RugCheck</a> • <a href="https://gmgn.ai/sol/token/{mint}">GMGN</a> • <a href="https://birdeye.so/token/{mint}?chain=solana">Birdeye</a>{trade_row}
 <code>{mint}</code>
 
-<i>Bundle = wallets buying in the first 2 blocks. Sniper/Dev-holdings data not included. Verify manually before buying.</i>"""
+<i>Bundle = wallets buying in the first 2 blocks. Linked = top holders sharing a funder or funded by throwaway wallets. Sniper/Dev-holdings data not included. Verify manually before buying.</i>"""
 
     return text, image_url, bool(match)
 
