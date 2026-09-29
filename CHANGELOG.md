@@ -7,6 +7,18 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-29
 
+- **New "Linked wallets" check (what Bubblemaps shows).** The launch-bundle check
+  only sees the first 2 blocks. Bundlers also buy later from wallets they funded
+  beforehand. At alert time, the bot now traces who first funded each of the top 20
+  holders. It counts a holder as "linked" if that first SOL came from a throwaway wallet
+  (≤5 transactions ever), from the same small wallet as another top holder, or in the
+  exact same odd amount as another top holder. Busy funders (1000+ transactions, such as
+  exchange hot wallets) are never used to link wallets. The coin is **rejected at ≥15%
+  of supply** in linked wallets and gets a ⚠️ at ≥5%. The alert card has a new "Linked
+  wallets" line. Found on `4U6n3SPm…` (sent 09-28, dumped in 10 minutes): at +3 minutes
+  all top 20 holders were funded by 1–4-transaction hop wallets (33% of supply). 10 other
+  live coins scored 0–9%. It was running uncommitted on the always-on PC from 09-29 12:41
+  and blocked one coin in that time (TSUKI: 11 of the top 19 holders, 22%). Now committed.
 - **Fixed: freshly graduated coins were called late (PR #43, made 09-24, merged
   today).** DexScreener counts volume per pool. Right after a pump.fun coin graduates,
   its new pool shows only a few minutes of "1h volume", so the coin failed "1h volume >
@@ -20,8 +32,8 @@ without reading raw git log. Newest entries at the top. See also
   Every call then fails with "Your credit balance is too low". The scanner logs
   "Narrative check skipped" and sends the coin anyway. The log shows three outages
   (times are the PC's local time): 09-26 18:31 to 09-27 14:06, 09-27 23:25 to 09-28
-  17:40, and **since 09-29 ~09:46 (still down)**. That's 268 skipped checks and 331
-  coins sent with no check. Until the credits at console.anthropic.com are topped up,
+  17:40, and 09-29 ~09:46 until the owner topped up that afternoon. That's 268 skipped checks and 331
+  coins sent with no check. Whenever the credits at console.anthropic.com run out,
   none of the owner's good/bad labels do anything.
 - **Added Dotsbook ($DOTSBOOK, `BLfojWur…`) to the owner's bad list:** "rugged". OpenAI
   posted "Your dot is ready to meet you." at 17:03 UTC. Between 17:11 and 17:20 the bot
