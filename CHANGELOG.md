@@ -7,6 +7,29 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-29
 
+- **New: "🔁 waking up" alerts for older coins.** Owner asked why the bot never
+  found Super Inu ($SI, `DEW9dSN6…`) early. It launched 09-21 at ~15:45 UTC and hit
+  $3.5M within 35 minutes, before the scanner was even set up (first commit 16:26 UTC
+  that day). It then ran again from ~$21M to ~$59M today, 8 days later. DOTS (launched
+  09-28) ran 11 hours after launch. The bot only looks at coins under 60 minutes old
+  and $180K, so it could never see either run. Now:
+  - Every 60 s the bot pulls GeckoTerminal's trending pools (5-minute window), plus
+    DexScreener's boosted coins and older coins among new profiles.
+  - An older coin (1 hour to 30 days, $40K–$30M) counts as waking up when:
+    - its 1h volume (all pools) is ≥$50K and ≥4x its usual hourly volume,
+    - its price is up ≥25% in 1h (or ≥60% in 6h and still rising),
+    - and it's still moving: more buys than sells in the last 5 minutes.
+  - It gets every normal check except the launch bundle (meaningless days later). The
+    narrative check is told it's an old coin waking up and has to find the fresh news
+    behind it, and that this is the original coin for that news.
+  - Backtest on hourly data: DOTS would have been flagged at ~$150–450K (peaked
+    ~$2.8M). Super Inu would have been flagged at 14:00 UTC today (34x volume, +72%)
+    and again at 19:00, before $53M. On live feeds for 5 minutes nothing qualified:
+    older trending coins were flat or falling. A forced test card for SI scored
+    86/100 with a winner match.
+- **Added Super Inu ($SI) to the owner's winners (#22):** named after Trump's
+  "Super Intelligence" rename of AI. The original coin pumps each time he repeats it,
+  while copies launched on the later posts go nowhere.
 - **Bundles that hand their tokens to fresh wallets are now caught.** Owner: top 10 at
   25–30% is fine if the coin isn't heavily bundled, but PAYR (`2R8L9V36…`) shouldn't
   have been sent. (A 25–30% top 10 already passes; the limit is 50%.) Bubblemaps showed
