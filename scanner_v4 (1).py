@@ -2223,6 +2223,10 @@ def rh_security(c):
             t = requests.get(base, params={"apikey": BLOCKSCOUT_API_KEY}, timeout=10).json()
             hs = requests.get(base + "/holders", params={"apikey": BLOCKSCOUT_API_KEY}, timeout=10).json()
             supply = float(t.get("total_supply") or 0)
+            if not supply and c["price"]:
+                # Blockscout leaves total_supply empty on brand-new coins;
+                # market cap / price gives the same number of tokens.
+                supply = c["mcap"] / float(c["price"]) * 10 ** int(t.get("decimals") or 18)
             info["holders"] = int(t.get("holders_count") or t.get("holders") or 0) or None
             if supply:
                 # Leave out the pool itself (its address holds the unsold curve / LP).
