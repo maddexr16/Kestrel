@@ -82,6 +82,26 @@ REQUIRE_SOCIALS_FOR_EARLY = True  # early-feed coins need an X or website in
 # is the liquidity and the dev can't pull it -- so MIN_LIQUIDITY is skipped there.
 BONDING_CURVE_DEXES = {"pumpfun", "meteoradbc", "bags", "raydiumlaunchlab", "launchlab", "moonshot", "boop"}
 
+# ---- Waking-up coins (owner, 2026-09-29) ----
+# Coins past MAX_AGE_MINUTES that suddenly wake up: 1h volume several times
+# their usual hourly volume, with price moving up right now. Missed examples:
+# DOTS (7MYpDaZ1) launched on a leak of OpenAI's "Dots", sat at ~$40-80K for
+# 11 hours, then ran to ~$2.8M on the leak spreading and the official post;
+# Super Inu (DEW9dSN6) ran from ~$21M to ~$59M on a new Trump post 8 days
+# after launch. Found via GeckoTerminal's trending pools (5-minute window,
+# polled every REVIVAL_EVERY seconds -- its free API 429s if polled harder)
+# plus DexScreener profiles/boosts for older coins. They get the same checks
+# except the launch bundle (irrelevant days later), and the narrative check
+# is told the coin is old and must find fresh news that explains the wake-up.
+REVIVAL_EVERY = 60              # seconds between trending-pool polls
+REVIVAL_MAX_AGE_DAYS = 30
+REVIVAL_MIN_MCAP = 40000
+REVIVAL_MAX_MCAP = 30_000_000   # Super Inu woke up at ~$21M
+REVIVAL_MIN_HOUR_VOLUME = 50000
+REVIVAL_MIN_SPIKE = 4           # 1h volume >= 4x its average hourly volume before
+REVIVAL_MIN_1H_CHANGE = 25      # % price up in the last hour...
+REVIVAL_MIN_6H_CHANGE = 60      # ...or this much over 6h while still up in the last hour
+
 # ---- Uptime alerts ----
 # A "still running" ping every HEARTBEAT_MINUTES (0 disables it), plus a
 # start message that flags how long the bot was down for, and a best-effort
@@ -993,6 +1013,15 @@ What has worked, based on the bot owner's own winners:
    the official reveal pumps it again. A credible leak or "exclusive" about a
    named product from OpenAI/Meta/Google/xAI counts as news, like Louis and
    JOLLY.
+22. Super Inu ($SI) -- a Trump news coin that kept coming back. Launched
+   2026-09-21 on StonkFun (paired against tokenized NVIDIA stock) the day
+   Trump proposed renaming AI "Super Intelligence" on Truth Social, and linked
+   that post. Ran to ~$3.5M within 35 minutes, past $10M after he said "Super
+   Intelligence" again in his UN speech, then from ~$21M to ~$59M on 09-29 on
+   yet another Trump post, 67K holders. -> strong: a coin named exactly after
+   a phrase the most powerful person in crypto keeps repeating. Every time he
+   says it again, the original coin with that name pumps, while new copies
+   launched on the later posts go nowhere (the bot rightly rejected one).
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
@@ -1092,6 +1121,18 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    public. Same lesson as the YAP copy. When several new coins race on the
    same post within minutes, and one coin already carries that exact name,
    the late ones own nothing. Score them low.
+
+Waking-up coins: some coins you get are hours or days old and have just woken
+up (the input says "WAKING UP", with the volume spike and price move). Don't
+mark them down for being old -- that's the point. Ask instead: what fresh news,
+post or leak from the last few hours explains the wake-up (search for it), and
+is THIS coin the original one named exactly after that news? DOTS (launched on
+a leak, woke up 11 hours later when the leak spread and again at the official
+reveal) and Super Inu (woke up every time Trump repeated "Super Intelligence")
+are the model. Score high when fresh news clearly points at this exact name and
+this is the original coin. Score low when you can't find a reason (a whale or
+bot pumping an old coin), when the news is about something else, or when an
+older or bigger coin owns the name and this is a copy.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
@@ -1258,6 +1299,15 @@ def narrative_check(name, symbol, soc, image_url, market):
         f"Ticker: ${symbol}",
         f"Age: {market['age_min']:.0f} minutes | Market cap: ${market['mcap']:,.0f} | "
         f"Last 5m: ${market['vol_5m']:,.0f} volume, {market['buys_5m']} buys / {market['sells_5m']} sells",
+    ]
+    wk = market.get("waking")
+    if wk:
+        lines.append(
+            f"WAKING UP: this is NOT a new coin. It launched {fmt_age(market['age_min'])} ago and is "
+            f"waking up right now: ${wk['vol_1h']:,.0f} volume in the last hour, {wk['spike']:.0f}x its "
+            f"usual hourly volume; price {wk['change_1h']:+.0f}% in 1h, {wk['change_6h']:+.0f}% in 6h. "
+            f"Judge it by the waking-up rules.")
+    lines += [
         f"Description: {soc.get('desc') or '(none)'}",
         f"X account: @{soc['handle']}" if soc.get("handle") else "X account: none linked (see links)",
     ]
@@ -1547,6 +1597,10 @@ def best_pair(pairs):
     best = dict(max(pairs, key=lambda x: (x.get("liquidity") or {}).get("usd") or 0))
     best["volume"] = dict(best.get("volume") or {},
                           h1=sum((x.get("volume") or {}).get("h1") or 0 for x in pairs))
+    # All-pool totals for the waking-up check, which compares the last hour
+    # against the coin's whole day (Super Inu trades in 400+ pools).
+    best["vol_all"] = {k: sum((x.get("volume") or {}).get(k) or 0 for x in pairs)
+                       for k in ("h1", "h6", "h24")}
     return best
 
 
@@ -1596,6 +1650,65 @@ def passes_market(p):
     if buys_5m < MIN_5M_BUYS or buys_5m <= sells_5m:
         return None
     return age_min
+
+
+def passes_revival(p):
+    """Market filters for an older coin waking up. Returns (age in minutes,
+    spike) if it passes, else None."""
+    created = p.get("pairCreatedAt")
+    if not created:
+        return None
+    age_min = (time.time() * 1000 - created) / 60000
+    if not (MAX_AGE_MINUTES < age_min <= REVIVAL_MAX_AGE_DAYS * 1440):
+        return None
+    mcap = p.get("marketCap") or 0
+    if not (REVIVAL_MIN_MCAP <= mcap <= REVIVAL_MAX_MCAP):
+        return None
+    if ((p.get("liquidity") or {}).get("usd") or 0) < MIN_LIQUIDITY:
+        return None
+    vol = p.get("vol_all") or {}
+    h1, h24 = vol.get("h1") or 0, vol.get("h24") or 0
+    if h1 < REVIVAL_MIN_HOUR_VOLUME or h1 / mcap > MAX_VOL_TO_MCAP:
+        return None
+    # Its usual hourly volume over the rest of the day (or of its life, if
+    # it's younger than a day).
+    hours_before = max(1.0, min(23.0, age_min / 60 - 1))
+    spike = h1 / max((h24 - h1) / hours_before, 1.0)
+    if spike < REVIVAL_MIN_SPIKE:
+        return None
+    change = p.get("priceChange") or {}
+    ch1, ch6 = change.get("h1") or 0, change.get("h6") or 0
+    if not (ch1 >= REVIVAL_MIN_1H_CHANGE or (ch6 >= REVIVAL_MIN_6H_CHANGE and ch1 > 0)):
+        return None
+    # Still moving now, not a spike that already ended.
+    m5 = (p.get("txns") or {}).get("m5") or {}
+    if m5.get("buys", 0) <= m5.get("sells", 0):
+        return None
+    if ((p.get("volume") or {}).get("m5") or 0) < (p.get("volume") or {}).get("h1", 0) / 12:
+        return None
+    return age_min, spike
+
+
+_last_trending = [0.0]
+
+
+def discover_waking_mints():
+    """Coins trending on GeckoTerminal in the last 5 minutes, at most once
+    every REVIVAL_EVERY seconds (mostly brand-new ones; passes_revival picks
+    out the older coins waking up)."""
+    if time.time() - _last_trending[0] < REVIVAL_EVERY:
+        return []
+    _last_trending[0] = time.time()
+    try:
+        r = requests.get("https://api.geckoterminal.com/api/v2/networks/solana/trending_pools",
+                         params={"duration": "5m"}, timeout=10)
+        if r.status_code != 200:
+            return []
+        ids = [((pool.get("relationships") or {}).get("base_token") or {}).get("data", {}).get("id", "")
+               for pool in r.json().get("data") or []]
+    except Exception:
+        return []
+    return [t[len("solana_"):] for t in ids if t.startswith("solana_")]
 
 
 def discover_new_mints():
@@ -1698,7 +1811,8 @@ def metadata_profile(mint):
 def make_card(mint, profile, p=None, source="profile"):
     """Returns (text, image_url) if the token passes every filter, else None.
     p: the token's pair if the caller already fetched it (bulk lookup).
-    source: "profile" (DexScreener profile feed) or "early" (new-launch feed)."""
+    source: "profile" (DexScreener profile feed), "early" (new-launch feed)
+    or "waking" (an older coin waking up)."""
     if p is None:
         data = requests.get(
             f"https://api.dexscreener.com/latest/dex/tokens/{mint}", timeout=10
@@ -1708,9 +1822,16 @@ def make_card(mint, profile, p=None, source="profile"):
             return None
 
     # Quick market filters first (they cost nothing)
-    age_min = passes_market(p)
-    if age_min is None:
-        return None
+    waking = source == "waking"
+    if waking:
+        revival = passes_revival(p)
+        if revival is None:
+            return None
+        age_min, spike = revival
+    else:
+        age_min = passes_market(p)
+        if age_min is None:
+            return None
     liquidity = (p.get("liquidity") or {}).get("usd") or 0
     mcap = p.get("marketCap") or 0
     buys = (p.get("txns") or {}).get("h1", {}).get("buys", 0)
@@ -1756,13 +1877,18 @@ def make_card(mint, profile, p=None, source="profile"):
         return None
 
     # Launch bundle -- reuses the RugCheck report, only runs on coins that
-    # already passed everything above since it's the slowest check.
-    b_ok, bundle = launch_bundle_check(mint, info["report"])
+    # already passed everything above since it's the slowest check. Skipped
+    # for coins waking up days later: who bought at launch says little by
+    # then, and paging back through their history can take the whole minute.
+    if waking:
+        b_ok, bundle = None, f"coin is {fmt_age(age_min)} old"
+    else:
+        b_ok, bundle = launch_bundle_check(mint, info["report"])
     if b_ok is False:
         rejected.add(mint)
         print(f"Rejected {symbol}: {bundle}")
         return None
-    if b_ok is None:
+    if b_ok is None and not waking:
         print(f"Bundle check incomplete for {symbol}: {bundle}")
 
     # Linked wallets -- catches bundles bought after launch (funded beforehand),
@@ -1781,6 +1907,10 @@ def make_card(mint, profile, p=None, source="profile"):
     image_url = pick_logo(mint, p, profile)
     market = {"age_min": age_min, "mcap": mcap, "vol_5m": vol_5m,
               "buys_5m": buys_5m, "sells_5m": sells_5m}
+    if waking:
+        market["waking"] = {"spike": spike, "vol_1h": p["vol_all"]["h1"],
+                            "change_1h": (p.get("priceChange") or {}).get("h1") or 0,
+                            "change_6h": (p.get("priceChange") or {}).get("h6") or 0}
     n_ok, narrative = narrative_check(name, symbol, soc, image_url, market)
     if n_ok is False:
         rejected.add(mint)
@@ -1852,7 +1982,9 @@ def make_card(mint, profile, p=None, source="profile"):
     else:
         narrative_block = f"\n<i>Narrative not checked ({html.escape(narrative)})</i>\n"
 
-    if b_ok is None:
+    if waking:
+        bundle_line = f"n/a ({html.escape(bundle)})"
+    elif b_ok is None:
         bundle_line = f"❓ not checked ({html.escape(bundle)})"
     elif bundle["wallets"] == 0:
         bundle_line = "none at launch ✅"
@@ -1873,8 +2005,12 @@ def make_card(mint, profile, p=None, source="profile"):
         linked_line = (f"{linked['wallets']} of top {linked['checked']} hold <code>{linked['pct']:.1f}%</code> {mark}"
                        + (f" ({why})" if why else ""))
 
+    if waking:
+        feed = f"🔁 waking up · 1h volume {spike:.0f}x its usual"
+    else:
+        feed = "new-launch feed ⚡" if source == "early" else "DexScreener profile"
     text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
-└ Scanner | {fmt_age(age_min)} old · {"new-launch feed ⚡" if source == "early" else "DexScreener profile"}{match_block}{desc_block}
+└ Scanner | {fmt_age(age_min)} old · {feed}{match_block}{desc_block}
 
 <b>Stats</b>
 ├ USD    <code>${p.get('priceUsd', '?')}</code> ({change}%)
@@ -1941,15 +2077,23 @@ def scan_once(pool):
                 profiles[t["tokenAddress"]] = t
     except Exception as e:
         print("Profile feed error:", e)
+    # Boosted coins: often an older coin whose community is pushing it again.
+    waking = set(discover_waking_mints())
+    try:
+        waking |= {t["tokenAddress"] for t in requests.get(
+            "https://api.dexscreener.com/token-boosts/latest/v1", timeout=10).json()
+            if t.get("chainId") == "solana"}
+    except Exception as e:
+        print("Boost feed error:", e)
     for mint in discover_new_mints():
         watch.setdefault(mint, now)
     for mint in [m for m, t0 in list(watch.items()) if now - t0 > MAX_AGE_MINUTES * 60]:
         watch.pop(mint, None)
         launch_uri.pop(mint, None)
 
-    candidates = [m for m in set(profiles) | set(list(watch))
+    candidates = [m for m in set(profiles) | set(list(watch)) | waking
                   if m not in seen and m not in rejected and m not in in_flight
-                  and retry_at.get(m, 0) <= now
+                  and m not in called and retry_at.get(m, 0) <= now
                   and not (m in early_no_socials and m not in profiles)]
     for mint, p in fetch_pairs_batch(candidates).items():
         if mint in watch and mint not in profiles:
@@ -1958,9 +2102,14 @@ def scan_once(pool):
                 watch.pop(mint, None)  # still tiny -- stop spending calls on it
                 launch_uri.pop(mint, None)
                 continue
-        if passes_market(p) is None:
+        if passes_market(p) is not None:
+            source = "profile" if mint in profiles else "early"
+        elif passes_revival(p) is not None:
+            source = "waking"
+            print(f"Waking up: {p['baseToken']['symbol']} ({mint}) "
+                  f"{fmt_age(passes_revival(p)[0])} old, ${p.get('marketCap') or 0:,.0f}")
+        else:
             continue
-        source = "profile" if mint in profiles else "early"
         in_flight.add(mint)
         pool.submit(check_and_send, mint, profiles.get(mint), p, source)
 
