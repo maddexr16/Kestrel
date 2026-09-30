@@ -5,6 +5,46 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-09-30
+
+- **Fixed: StonkFun coins paired with tokenized stocks were found late.** Owner asked
+  why ARCHY (`9k1N3yh1…`) was sent at ~$150K at 15:33, after its run from ~$60K to
+  $359K (15:15–15:20). GeckoTerminal's new-pools feed lists these pools stock-first
+  ("MCDx / ARCHY"), and the bot only took the first token. It picked up MCDx (old, so
+  ignored) and never watched ARCHY. It only found ARCHY when a side ARCHY/SOL pool
+  opened on Meteora at 15:22, after the peak.
+  - Now both tokens in each new pool are watched. SOL, USDC and USDT are skipped.
+  - No filter changed. Old tokens like MCDx still fail the 60-minute age rule.
+  - CROOK was *not* affected: its pool is listed CROOK-first. It was held back until
+    ~$104K by the "1h volume > market cap" rule, which stays as it is.
+
+- **Added today's Solana 5x+ coins to the winners, and the ones that crashed to the
+  losers.** Owner asked for this. Robinhood coins were left out, since Robinhood is
+  being removed.
+  - **Winners #23-26:** The Torture Chamber ($Saw, ~61x, from a viral "AI torture
+    chamber" story), Pump Inu ($PI, ~18x), Mr Crookshanks ($CROOK, ~7x, a cat found
+    in NVIDIA's AI training data) and Gingitsune ($Gingitsune, 5x, a viral rare fox
+    in Japan).
+  - **Losers #10-17:** WNBA, BOAT, QRCAT, FZ1073, Octopus, DotPaid, BMI and Neko.
+    Each did 5-16x, then crashed below its call price. All were generic names with
+    no fresh news, and all were sent while the narrative check was off.
+  - These only matter once the Anthropic credits are topped up. Until then, the
+    narrative check doesn't run at all.
+
+- **Removed Robinhood Chain scanning (undoes PRs #64 and #65).** Owner: "remove the
+  robinhood chain so its back to how it was yesterday". The scanner is back to
+  Solana only, exactly as it was before PR #63. The only thing kept from 09-29 is Super
+  Inu as winner #22. The Blockscout key is gone from `run_scanner.ps1`. The old
+  `rh_called` list in `scanner_state.json` is dropped the next time the state is saved.
+  In its ~18 hours it sent 30 Robinhood cards. OCTCAT did ~20x and PAIR ~7x. tit had
+  its liquidity pulled, and Dots fell to 0.2x.
+- **Why so many alerts today: the Anthropic credits ran out again.** Since ~20:05 on
+  09-29 (PC time) every narrative check fails with "Your credit balance is too low".
+  195 coins skipped the check and were all sent. Earlier on 09-29, while it worked, it
+  rejected 77 of 103 coins (75%). So 09-30 had 129 Solana calls by 12:38, against
+  100 in all of 09-29, plus 19 Robinhood cards. Topping up at console.anthropic.com
+  fixes it without a restart.
+
 ## 2026-09-29
 
 - **Removed the "🔁 waking up" feature (PR #63, see below).** Owner: "I don't want
