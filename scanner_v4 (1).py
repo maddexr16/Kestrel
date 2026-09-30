@@ -1002,6 +1002,33 @@ What has worked, based on the bot owner's own winners:
    a phrase the most powerful person in crypto keeps repeating. Every time he
    says it again, the original coin with that name pumps, while new copies
    launched on the later posts go nowhere (the bot rightly rejected one).
+23. The Torture Chamber ($Saw) -- owner winner, 09-30. Called ~$25K, peaked
+   ~61x (~$1.5M), still ~$350-900K hours later, 12K+ holders. A viral outrage
+   post (3.2M views) said a developer had used a published "pain steering" AI
+   paper to build an "AI torture chamber" that trapped a local model in pain.
+   A follow-up post found his site calling the project "The Saw", and the coin
+   took that exact name and linked both posts. -> strong: named exactly after
+   the thing at the center of a fresh, shocking AI story everyone was arguing
+   about, and the first coin to own the name.
+24. Pump Inu ($PI) -- owner winner, 09-30. Called ~$45K, ran ~18x (~$800K),
+   still ~$240-360K hours later. X @Pump_Inu made that day, with a Telegram.
+   Paired with $PUMP and pays rewards in $PUMP, while "Inu" names were the
+   week's meta. -> good: rides the current naming meta, and wires itself into
+   pump.fun's own token so $PUMP holders have a reason to care.
+25. Mr Crookshanks ($CROOK) -- owner winner, 09-30. Launched on StonkFun,
+   called ~$104K, ran ~7x (~$700K), still ~$440-620K hours later, 3.5K
+   holders. NVIDIA uploaded its Nemotron AI training data to Hugging Face, and
+   inside one conversation is a stray cat called Mr Crookshanks who wears a red
+   superhero cape. The coin linked the exact dataset row. -> strong: a cute,
+   instantly gettable character found in a big AI company's own release, with
+   a source anyone can check. Same family as Louis and JOLLY.
+26. Gingitsune ($Gingitsune) -- owner winner, 09-30. Called ~$23K, ran 5x,
+   still ~2x hours later, 2K holders. Named ギンギツネ ("silver fox") after a
+   rare black fox with a silver tail spotted in Japan that went viral on Yahoo
+   News Japan (2.8M views). The coin linked that post. -> good: a rare-animal
+   story going viral right now, named exactly (in the original language), and
+   the first coin on it. Compare Cassie below: the second coin on an animal
+   story is usually a clone.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
@@ -1101,6 +1128,32 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    public. Same lesson as the YAP copy. When several new coins race on the
    same post within minutes, and one coin already carries that exact name,
    the late ones own nothing. Score them low.
+10-17. Eight coins from 09-30 -- owner: losers. Each did 5-16x after the call,
+   then crashed below its call price within hours (two to ~$2K). All were sent
+   while this check was switched off (API credits had run out):
+   - Caitlin Clark 22 ($WNBA, H2AKsVGD...pump): called ~$91K, now ~$2K. No X,
+     no site. A famous athlete's name with no news behind it.
+   - The Herzogian Boat ($BOAT, 37LRUUEJ...pump): called ~$76K, now ~$2K. No
+     socials. Sent 24 minutes after another "Herzogian" coin (HERZOGIAN).
+   - QRCAT ($QRCAT, aD2P7HNY...): 16x, then down to 0.2x. The dev's pitch:
+     "this year is the year of the cats", print the cat holding a QR code and
+     "start a movement". A made-up movement, not news.
+   - The Hijacked Plane ($FZ1073, 7tBaEPen...pump): 13x, then 0.4x. An
+     unconfirmed rumor that flight FZ1073 had been hijacked, pitched as
+     "front run the next 9/11". It linked only an X search, no real source.
+   - OctopusCoin ($Octopus, Dnbnj5R7...): 10x, then 0.7x. No socials,
+     generic animal name.
+   - DotPaid ($DotPaid, 9YinBA4F...pump): 8x, then 0.1x. No socials. A late
+     mash-up of the Dots and Paid themes (same lesson as Dotsbook).
+   - Bull Market Inu ($BMI, 486U4Lyq...): 7x, then 0.2x. Generic "Inu" name.
+     Its only link was a big account's reply "@AgentZero CA", which is not
+     an endorsement.
+   - Neko ($Neko, GJNoDukc...): 6x, then 0.4x. "Every coin is Inu, so here's
+     a cat", linking an old post by pump.fun's founder. A generic word, no news.
+   -> weak: a generic word or famous name, no socials or only someone else's
+   random post, and no fresh news of its own. These spike on bots and hype,
+   then die. Compare the same day's winners (Saw, CROOK, Gingitsune): each
+   was named exactly after a specific, checkable, fresh story.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that

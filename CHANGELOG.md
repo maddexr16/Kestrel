@@ -7,6 +7,19 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-30
 
+- **Added today's Solana 5x+ coins to the winners, and the ones that crashed to the
+  losers.** Owner asked for this. Robinhood coins were left out, since Robinhood is
+  being removed.
+  - **Winners #23-26:** The Torture Chamber ($Saw, ~61x, from a viral "AI torture
+    chamber" story), Pump Inu ($PI, ~18x), Mr Crookshanks ($CROOK, ~7x, a cat found
+    in NVIDIA's AI training data) and Gingitsune ($Gingitsune, 5x, a viral rare fox
+    in Japan).
+  - **Losers #10-17:** WNBA, BOAT, QRCAT, FZ1073, Octopus, DotPaid, BMI and Neko.
+    Each did 5-16x, then crashed below its call price. All were generic names with
+    no fresh news, and all were sent while the narrative check was off.
+  - These only matter once the Anthropic credits are topped up. Until then, the
+    narrative check doesn't run at all.
+
 - **Removed Robinhood Chain scanning (undoes PRs #64 and #65).** Owner: "remove the
   robinhood chain so its back to how it was yesterday". The scanner is back to
   Solana only, exactly as it was before PR #63. The only thing kept from 09-29 is Super
