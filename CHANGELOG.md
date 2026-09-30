@@ -7,6 +7,17 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-09-30
 
+- **Fixed: StonkFun coins paired with tokenized stocks were found late.** Owner asked
+  why ARCHY (`9k1N3yh1…`) was sent at ~$150K at 15:33, after its run from ~$60K to
+  $359K (15:15–15:20). GeckoTerminal's new-pools feed lists these pools stock-first
+  ("MCDx / ARCHY"), and the bot only took the first token. It picked up MCDx (old, so
+  ignored) and never watched ARCHY. It only found ARCHY when a side ARCHY/SOL pool
+  opened on Meteora at 15:22, after the peak.
+  - Now both tokens in each new pool are watched. SOL, USDC and USDT are skipped.
+  - No filter changed. Old tokens like MCDx still fail the 60-minute age rule.
+  - CROOK was *not* affected: its pool is listed CROOK-first. It was held back until
+    ~$104K by the "1h volume > market cap" rule, which stays as it is.
+
 - **Added today's Solana 5x+ coins to the winners, and the ones that crashed to the
   losers.** Owner asked for this. Robinhood coins were left out, since Robinhood is
   being removed.

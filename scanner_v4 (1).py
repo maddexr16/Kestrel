@@ -72,7 +72,10 @@ CHECK_EVERY = 10           # seconds between checks
 #    created (needs the websocket-client package).
 #  - GeckoTerminal's new-pools feed: all launchpads, but it can lag ~1-7 min.
 PUMPPORTAL_WS = "wss://pumpportal.fun/api/data"
-NEW_POOL_PAGES = 2          # GeckoTerminal pages per loop (~20 launches each; it 429s past a few)
+COMMON_QUOTE_MINTS = {"So11111111111111111111111111111111111111112",   # SOL
+                      "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",  # USDC
+                      "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"}  # USDT
+NEW_POOL_PAGES = 2         # GeckoTerminal pages per loop (~20 launches each; it 429s past a few)
 WATCH_DROP_AFTER_MIN = 5    # stop watching a coin still under WATCH_MIN_MCAP after this
 WATCH_MIN_MCAP = 7000       # (pump.fun coins start around $4-5K)
 CHECK_WORKERS = 4           # coins fully checked at the same time
@@ -1670,9 +1673,13 @@ def discover_new_mints():
             if r.status_code != 200:
                 break
             for pool in r.json().get("data") or []:
-                tid = ((pool.get("relationships") or {}).get("base_token") or {}).get("data", {}).get("id", "")
-                if tid.startswith("solana_"):
-                    mints.append(tid[len("solana_"):])
+                # Both sides: StonkFun coins paired against a tokenized stock are
+                # listed stock-first ("MCDx / ARCHY"), so the new coin is the quote.
+                # Old tokens on the other side (MCDx) fail the age filter.
+                for side in ("base_token", "quote_token"):
+                    tid = ((pool.get("relationships") or {}).get(side) or {}).get("data", {}).get("id", "")
+                    if tid.startswith("solana_") and tid[len("solana_"):] not in COMMON_QUOTE_MINTS:
+                        mints.append(tid[len("solana_"):])
         except Exception:
             break
     return mints
