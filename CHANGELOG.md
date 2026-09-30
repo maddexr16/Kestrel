@@ -5,6 +5,22 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-09-30
+
+- **Removed Robinhood Chain scanning (undoes PRs #64 and #65).** Owner: "remove the
+  robinhood chain so its back to how it was yesterday". The scanner is back to
+  Solana only, exactly as it was before PR #63. The only thing kept from 09-29 is Super
+  Inu as winner #22. The Blockscout key is gone from `run_scanner.ps1`. The old
+  `rh_called` list in `scanner_state.json` is dropped the next time the state is saved.
+  In its ~18 hours it sent 30 Robinhood cards. OCTCAT did ~20x and PAIR ~7x. tit had
+  its liquidity pulled, and Dots fell to 0.2x.
+- **Why so many alerts today: the Anthropic credits ran out again.** Since ~20:05 on
+  09-29 (PC time) every narrative check fails with "Your credit balance is too low".
+  195 coins skipped the check and were all sent. Earlier on 09-29, while it worked, it
+  rejected 77 of 103 coins (75%). So 09-30 had 129 Solana calls by 12:38, against
+  100 in all of 09-29, plus 19 Robinhood cards. Topping up at console.anthropic.com
+  fixes it without a restart.
+
 ## 2026-09-29
 
 - **Removed the "🔁 waking up" feature (PR #63, see below).** Owner: "I don't want
