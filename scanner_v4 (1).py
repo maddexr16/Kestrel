@@ -1157,6 +1157,18 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    random post, and no fresh news of its own. These spike on bots and hype,
    then die. Compare the same day's winners (Saw, CROOK, Gingitsune): each
    was named exactly after a specific, checkable, fresh story.
+18. Copium ($COPE, 87S4PyQa...) -- owner: "the twitter account did not post
+   the ca for this coin, I think it's fake". Pitched as a launchpad ("Your
+   cope, now paid": 90% of creator fees go to holders in loss), linking X
+   @useCopium and copium.rip. The X and the site match each other, but the X
+   was made the night before (7 followers, 1 post), and neither the X, its
+   bio nor the site's code mentions this coin's address anywhere. Called
+   ~$26K six minutes after launch, ~$12K soon after. -> weak: anyone can
+   launch a coin and paste a project's X and site into it. When a coin
+   claims to be a product's official token, the product's own X or site
+   should name this exact CA (Parasite had its CA in its X bio). If they
+   don't, treat it as an unofficial coin riding someone else's links and
+   score it low.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
