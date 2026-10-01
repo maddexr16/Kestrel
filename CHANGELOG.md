@@ -5,6 +5,15 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-10-01
+
+- **Added Copium ($COPE, `87S4PyQa…`) to the owner's losers (#18).** Owner: "the
+  twitter account did not post the ca for this coin, I think it's fake". Its X
+  (@useCopium, made the night before, 7 followers) and site (copium.rip) never
+  mention this address. The bot called it at ~$26K and it was ~$12K soon after.
+  Lesson written in: a coin claiming to be a product's official token needs that
+  product's own X or site to name this exact CA.
+
 ## 2026-09-30
 
 - **Fixed: StonkFun coins paired with tokenized stocks were found late.** Owner asked
