@@ -7,6 +7,17 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-01
 
+- **Added SEND ($SEND, `DgAsgSp9…`) and Clippy ($CLIPPY, `4Vo1Kymb…`) to the owner's
+  losers (#21, #22).** Both were rated ~80 with a winner match and dropped 80–90% within
+  minutes. SEND was called at ~$43K eight seconds after it graduated from pump.fun.
+  Clippy was called at ~$39K two minutes after launch, as a StonkFun news coin on a
+  Microsoft post. Neither was a dev rug or a launch bundle: the bot's own bundle and
+  linked-wallet checks still pass both. Old, busy trading-bot wallets sold into the
+  spike right after each alert. Lessons written in: an unproven "launch coins from
+  ChatGPT" tool pitch (its site was gone within the hour) gets no winner match, and a
+  big brand's post about its old mascot isn't fresh news. The bigger gap is timing.
+  The market filter has no limit on how far a coin has just spiked or how recently it
+  graduated. A "don't chase" rule was discussed but not built.
 - **Added GENESI ($GENESI, `BAnD9jxn…`) to the owner's losers (#20).** Owner: "a
   rug". It was called at ~$22K three minutes after launch and was ~$3.6K soon after.
   An AI-lore coin on the "Super Intelligence" phrase, posted only by the dev's

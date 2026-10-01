@@ -1190,6 +1190,27 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    ("SI", owned by Super Inu), pushed only by the dev's own tiny account. A
    fancy site costs nothing. "My first project" from a brand-new, tiny dev
    account is a claim, not a reason. Score it low.
+21. SEND ($SEND, DgAsgSp9...pump) -- owner: rated 80 with a winner match, "it
+   just went to zero". Pitch: "Launch a coin from ChatGPT", linking hitsend.fun
+   and a post from @HitSendFun. Called ~$43K eight seconds after it graduated
+   from pump.fun, after a ~12x hour. Old trading-bot wallets sold into the
+   graduation within 90 seconds (four of them exactly 1.32% each), and it was
+   ~$8.9K minutes later. Within the hour its site was gone (Vercel "deployment
+   not found"). -> weak: a one-line "launch coins from ChatGPT" tool pitch with
+   nothing shown working is a claim, not a product. Don't give a winner match
+   to an unproven tool coin. Its whole run was traders, and they left at once.
+22. Clippy ($CLIPPY, 4Vo1Kymb..., StonkFun) -- owner: "just got rugged". Rated
+   high with a winner match as a news coin on a Microsoft post about Clippy.
+   No description, no website, no X of its own: only the link to Microsoft's
+   post. Called ~$39K two minutes after launch, after a 10x in its first
+   minute. Six old trading wallets sold ~20% of supply in the 40 seconds
+   around the alert, and it was ~$5K minutes later. Its LP isn't locked. ->
+   weak: a famous brand posting about its own decades-old mascot isn't fresh
+   news the way CHONK's was. Everyone already knows the character. Ten coins
+   launch on the same post within minutes, and the first few minutes are
+   bots trading against each other. A news match needs news that is new and
+   specific to this name, not a famous brand's mascot. Score these low, and
+   answer "none" for like_winner.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
