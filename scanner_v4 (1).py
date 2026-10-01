@@ -1179,6 +1179,17 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    dressed up with flywheel buzzwords and promised payouts that don't exist
    yet. Self-aware scam memes and "rewards coming soon" tokenomics are not a
    narrative and not tech. Score them low, even with a working-looking site.
+20. GENESI ($GENESI, BAnD9jxn...pump) -- owner: "a rug". Called ~$22K three
+   minutes after launch, ~$3.6K soon after. Pitch: "the memecoin of the Super
+   Intelligence era", a lore story about an AI that took control, with a
+   cinematic site (backrooms, terminal, meme lab, roadmap). Its only post was
+   from the dev's own X (15 followers, 144 views) calling it "my first
+   project". In fact the creator wallet had launched 37 coins, almost all
+   dead at ~$2.8K, including ten in six minutes and another two minutes
+   before this one. -> weak: a made-up lore coin bolted onto a hot phrase
+   ("SI", owned by Super Inu), pushed only by the dev's own tiny account. A
+   fancy site costs nothing. "My first project" from a brand-new, tiny dev
+   account is a claim, not a reason. Score it low.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that

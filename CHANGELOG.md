@@ -7,6 +7,13 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-01
 
+- **Added GENESI ($GENESI, `BAnD9jxn…`) to the owner's losers (#20).** Owner: "a
+  rug". It was called at ~$22K three minutes after launch and was ~$3.6K soon after.
+  An AI-lore coin on the "Super Intelligence" phrase, posted only by the dev's
+  15-follower X as "my first project". The creator wallet had actually launched 37
+  coins, almost all dead at ~$2.8K. RugCheck now flags "Creator history of rugged
+  tokens", which the bot rejects on. That flag evidently wasn't there yet at 15:14,
+  when the bot checked: RugCheck seems to add it some time after launch.
 - **Added Charles Ponzi Coin ($PONZI, `jKvwyqXT…`) to the owner's losers (#19).**
   Owner: "horrible, the narrative is terrible". The narrative check passed it, and
   the bot called it at ~$22K three minutes after launch. It's a self-aware "ponzi"
