@@ -7,6 +7,12 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-01
 
+- **Added Charles Ponzi Coin ($PONZI, `jKvwyqXT…`) to the owner's losers (#19).**
+  Owner: "horrible, the narrative is terrible". The narrative check passed it, and
+  the bot called it at ~$22K three minutes after launch. It's a self-aware "ponzi"
+  joke with flywheel buzzwords. Its site promises S&P 500 airdrops that aren't live
+  ("CA soon"), and its linked X couldn't be found. Lesson written in: "this is a
+  ponzi" jokes and "rewards coming soon" tokenomics score low.
 - **Added Copium ($COPE, `87S4PyQa…`) to the owner's losers (#18).** Owner: "the
   twitter account did not post the ca for this coin, I think it's fake". Its X
   (@useCopium, made the night before, 7 followers) and site (copium.rip) never

@@ -1169,6 +1169,16 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    should name this exact CA (Parasite had its CA in its X bio). If they
    don't, treat it as an unofficial coin riding someone else's links and
    score it low.
+19. Charles Ponzi Coin ($PONZI, jKvwyqXT...pump) -- owner: "horrible, the
+   narrative is terrible". The bot passed it on this check and called it at
+   ~$22K three minutes after launch. Pitch: "Incredible returns, flywheels
+   within flywheels", a joke-ponzi with (3,3) and "BRRR" filler. The site
+   promises fees that LP stonk.fun coins and "buy the S&P 500 and airdrop it
+   to top holders", but nothing is live ("CA soon", "PAYOUT --"). Its linked X
+   couldn't be found. -> weak: a coin whose whole joke is "this is a ponzi",
+   dressed up with flywheel buzzwords and promised payouts that don't exist
+   yet. Self-aware scam memes and "rewards coming soon" tokenomics are not a
+   narrative and not tech. Score them low, even with a working-looking site.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
