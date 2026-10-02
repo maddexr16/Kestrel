@@ -1247,11 +1247,7 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    supply (~$130K), wallets held the rest, and ~20 of them held an even 1-2.4%
    each, which stays under top-holder limits. Those holders can dump into that
    small pool at any time. Pitch: "I rented humans to hold signs for our coin
-   in San Francisco". It linked RentaHuman's own site and someone else's X
-   post, and had no site or X of its own. -> weak: a stunt claim borrowed from
-   another product, and a price pushed up by bots, not a crowd. A chart that
-   only goes up is not a narrative. Score low, and answer "none" for
-   like_winner.
+   in San Francisco".
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that

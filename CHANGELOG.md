@@ -14,8 +14,9 @@ without reading raw git log. Newest entries at the top. See also
   ~$10–20K of volume a minute. Buys outnumbered sells about 7 to 1, and the chart
   was a straight staircase. The pool held only ~4% of supply (~$130K liquidity).
   ~20 wallets each held an even 1–2.4%, so every holder and bundle check passed.
-  The pitch ("I rented humans to hold signs in SF") linked RentaHuman's site and
-  someone else's X post. Possible filter, not built: reject when the pool holds a
+  The pitch was "I rented humans to hold signs in SF". Only the owner's call and
+  this evidence went into the prompt, with no lesson drawn. Many winners ran off
+  someone else's X post, so the linking isn't held against it. Possible filter, not built: reject when the pool holds a
   tiny share of supply relative to market cap.
 
 - **Added Agency ($Agency, `7VertkgF…`) and Quest ($Quest, `AV9TkfXb…`) to the owner's
