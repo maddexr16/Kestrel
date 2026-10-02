@@ -5,6 +5,22 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-10-02
+
+- **Added Launch On Si ($SI, `6yQbxMKU…`) to the owner's losers (#23).** Owner: "just
+  went to zero when the bot sent it". It was called at 15:43, 42 seconds after it
+  graduated from pump.fun. That was the top: its price was ~$47K–81K in that minute,
+  ~$11K two minutes later and ~$3K by 15:55. Its pitch was another "launch a coin
+  with our tool" site (launchon.si: a .si domain, a server and an AI-built site for one
+  payment), with nothing actually launched through it. It also uses Super Inu's SI
+  ticker. The narrative check ran and passed it; the Anthropic credits had come back
+  around 15:43. Two notes, nothing built:
+  - The bot saved the call price as ~$20K, but the real price was ~$40–80K. Right
+    after graduation, DexScreener's new PumpSwap pair can show a stale market cap. So
+    the "SI 3x" multiple it posted was really the price it was called at, not a gain.
+  - This is the same timing gap as SEND: it was called seconds after graduating, at
+    the peak.
+
 ## 2026-10-01
 
 - **Added SEND ($SEND, `DgAsgSp9…`) and Clippy ($CLIPPY, `4Vo1Kymb…`) to the owner's

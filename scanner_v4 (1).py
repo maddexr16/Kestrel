@@ -1211,6 +1211,17 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    bots trading against each other. A news match needs news that is new and
    specific to this name, not a famous brand's mascot. Score these low, and
    answer "none" for like_winner.
+23. Launch On Si ($SI, 6yQbxMKU..., not Super Inu) -- owner: "just went to zero
+   when the bot sent it". Called 42 seconds after it graduated from pump.fun,
+   at the top of its run: about $47K-81K in that minute, ~$11K two minutes
+   later and ~$3K within ten. Pitch: launchon.si, "one payment gets your coin
+   a .si domain, a server and a website built from your prompt". It's a
+   launch form behind "connect wallet". Its own coin list held two entries,
+   both added by hand and both ticker SI (the other was "Slovenian Inu"). Its
+   pump.fun X link was someone else's post, not @launchonsi. -> weak: the
+   same unproven "launch a coin with our tool" pitch as SEND, with nothing
+   launched through it. It also borrows the SI ticker that Super Inu made
+   known. Score low, and never give a winner match on a shared ticker.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
