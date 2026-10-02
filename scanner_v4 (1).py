@@ -1240,6 +1240,14 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    same unproven "launch a coin with our tool" pitch as SEND, with nothing
    launched through it. It also borrows the SI ticker that Super Inu made
    known. Score low, and never give a winner match on a shared ticker.
+24. PUMPFUN ARMY ($ARMY, 29REVVLF...pump) -- owner: "a rug pull", "the chart
+   is clearly bundled". Called ~$28K two minutes after it graduated. Within 25
+   minutes it was at ~$2M, on only ~$10-20K of trading a minute: ~750 buys to
+   ~100 sells per 5 minutes, a straight staircase up. The pool held only ~4% of
+   supply (~$130K), wallets held the rest, and ~20 of them held an even 1-2.4%
+   each, which stays under top-holder limits. Those holders can dump into that
+   small pool at any time. Pitch: "I rented humans to hold signs for our coin
+   in San Francisco".
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
