@@ -7,6 +7,19 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-02
 
+- **Added Agency ($Agency, `7VertkgF…`) and Quest ($Quest, `AV9TkfXb…`) to the owner's
+  winners (#27, #28).** Owner: both had "very good tech and attention". Agency was
+  called at ~$44K about 7 minutes after graduating and ran ~93x (~$4M), and was
+  still ~$1.9M a day later. It's a launchpad where each coin gets an AI "mind", and
+  its site showed real usage (135 coins, $50K fees, a live feed of each AI's
+  decisions). That's the line between it and losers SEND and Launch On Si, which
+  pitched the same "launch coins with our tool" idea with nothing working. Quest
+  ("The Aethra Quest") was called at ~$20K on the curve and peaked ~15x (~$370K). It's
+  an open-world fantasy game that runs in the browser.
+- **Merged the loser PRs #70–#72** (GENESI, SEND, Clippy, Launch On Si). The owner
+  chose not to build the graduation fixes discussed below (real market cap after
+  graduation, a 2-minute wait). They stay as notes only.
+
 - **Added Launch On Si ($SI, `6yQbxMKU…`) to the owner's losers (#23).** Owner: "just
   went to zero when the bot sent it". It was called at 15:43, 42 seconds after it
   graduated from pump.fun. That was the top: its price was ~$47K–81K in that minute,
