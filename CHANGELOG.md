@@ -7,6 +7,17 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-02
 
+- **Added PUMPFUN ARMY ($ARMY, `29REVVLF…`) to the owner's losers (#24).** Owner: "a rug
+  pull", "the chart is clearly bundled". It was added *before* any dump, at the
+  owner's choice: at 17:58 it was at its high (~$2M), and the bot's tracker showed
+  43x from the ~$28K call at 17:33. The case: ~$27K to ~$2M in 25 minutes on only
+  ~$10–20K of volume a minute. Buys outnumbered sells about 7 to 1, and the chart
+  was a straight staircase. The pool held only ~4% of supply (~$130K liquidity).
+  ~20 wallets each held an even 1–2.4%, so every holder and bundle check passed.
+  The pitch ("I rented humans to hold signs in SF") linked RentaHuman's site and
+  someone else's X post. Possible filter, not built: reject when the pool holds a
+  tiny share of supply relative to market cap.
+
 - **Added Agency ($Agency, `7VertkgF…`) and Quest ($Quest, `AV9TkfXb…`) to the owner's
   winners (#27, #28).** Owner: both had "very good tech and attention". Agency was
   called at ~$44K about 7 minutes after graduating and ran ~93x (~$4M), and was
