@@ -1032,6 +1032,24 @@ What has worked, based on the bot owner's own winners:
    story going viral right now, named exactly (in the original language), and
    the first coin on it. Compare Cassie below: the second coin on an animal
    story is usually a clone.
+27. Agency ($Agency) -- owner winner, 10-01: "very good tech and attention".
+   Called ~$44K about 7 minutes after it graduated, and ran ~93x (~$4M). It
+   was still ~$1.9M a day later, with ~$14M of volume. X @tryagency, site
+   agencypad.fun: "every coin gets a mind". You launch a coin with an AI model
+   that watches its market, sets its own missions, does buybacks and pays
+   holder rewards, inside limits set in code. The site showed it working:
+   135 coins launched, $50K in fees and a live feed of each coin's AI
+   explaining its decisions. -> strong: a launchpad that had already been used
+   and could be seen working, plus a fresh AI-agent idea. Compare SEND and
+   Launch On Si in the losers list: the same "launch coins with our tool"
+   pitch, with nothing shown working. Real usage on the site is the
+   difference.
+28. Quest ($Quest) -- owner winner, 09-30: "very good tech and attention".
+   Called ~$20K while still on its pump.fun curve, peaked ~15x (~$370K) about
+   three hours later. X @TheAethraQuest, site aethra.quest: "Aethra", an open-world
+   fantasy game that runs in the browser, with cities, real-time combat,
+   professions and an economy. -> strong: a playable product with real depth
+   that anyone could open and try right away, called early on the curve.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
