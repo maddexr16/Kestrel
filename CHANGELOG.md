@@ -11,7 +11,9 @@ without reading raw git log. Newest entries at the top. See also
   examples.** Each check gets a short live "Trending right now" list built from
   free, keyless sources: top US Google searches (with a headline each),
   GeckoTerminal's trending Solana pools, CoinGecko trending coins and categories,
-  and the bot's own recent calls that have done 2x or more. It refreshes at most
+  and the bot's own recent calls that look like real winners: 10x or more, still
+  holding at least half their peak, and not on the owner's losers list (so
+  pump-and-dumps like the 09-30 batch and bundled coins like ARMY are left out). It refreshes at most
   every 15 minutes (`TREND_REFRESH_MIN`), adds ~700 tokens per check, and a source
   that's down is just left out. Claude is told a match helps, but a theme missing
   from the list isn't held against a coin. Reddit was tried and blocks keyless
