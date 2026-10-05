@@ -7,6 +7,16 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-05
 
+- **The narrative check now sees what's trending right now, not just past
+  examples.** Each check gets a short live "Trending right now" list built from
+  free, keyless sources: top US Google searches (with a headline each),
+  GeckoTerminal's trending Solana pools, CoinGecko trending coins and categories,
+  and the bot's own recent calls that have done 2x or more. It refreshes at most
+  every 15 minutes (`TREND_REFRESH_MIN`), adds ~700 tokens per check, and a source
+  that's down is just left out. Claude is told a match helps, but a theme missing
+  from the list isn't held against a coin. Reddit was tried and blocks keyless
+  requests.
+
 - **Added Team Human ($Human, `8nPoBHiB…`), SpaceXSI ($SXSI, `DQysBW79…`) and
   Self-Aware Meme ($SAM, `JCsKWhEL…`) to the owner's winners (#29–#31), and updated
   Agency (#27) to its ~637x (~$28.5M), the bot's best call yet.** Human was called
