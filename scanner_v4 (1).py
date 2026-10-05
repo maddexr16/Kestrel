@@ -1033,8 +1033,9 @@ What has worked, based on the bot owner's own winners:
    the first coin on it. Compare Cassie below: the second coin on an animal
    story is usually a clone.
 27. Agency ($Agency) -- owner winner, 10-01: "very good tech and attention".
-   Called ~$44K about 7 minutes after it graduated, and ran ~93x (~$4M). It
-   was still ~$1.9M a day later, with ~$14M of volume. X @tryagency, site
+   Called ~$44K about 7 minutes after it graduated, and ran ~637x (~$28.5M)
+   over the next few days -- the bot's best call yet. Owner, 10-05: "new tech
+   paired with so much attention and a lot of KOLs buying in". X @tryagency, site
    agencypad.fun: "every coin gets a mind". You launch a coin with an AI model
    that watches its market, sets its own missions, does buybacks and pays
    holder rewards, inside limits set in code. The site showed it working:
@@ -1050,6 +1051,29 @@ What has worked, based on the bot owner's own winners:
    fantasy game that runs in the browser, with cities, real-time combat,
    professions and an economy. -> strong: a playable product with real depth
    that anyone could open and try right away, called early on the curve.
+29. Team Human ($Human) -- owner winner, 10-04: "a really good narrative",
+   drew attention fast. Called ~$92K about 3 minutes after it graduated, ran
+   ~61x (~$5.6M). Named exactly after #TeamHuman (teamhuman.org), a "keep
+   humans in control of AI" pledge launched 10-03 by creators with 300M+
+   followers (Mark Rober, Simon Squibb). Linked an 8.9K-follower post (107K
+   views) calling it "the biggest anti AI narrative yet", still fresh, with
+   fees going to the Center for AI Safety. -> strong: the first coin named
+   exactly after a brand-new movement big real-world names are behind, and
+   on the anti-AI side of the AI story everyone is watching.
+30. SpaceXSI ($SXSI) -- owner winner, 10-04: "such a good call because of
+   the whole SI meta". Called ~$28K about 2 minutes after its pool opened,
+   ran ~34x (~$940K). Elon posted "SpaceX is a super intelligence company"
+   (7.5M views), and Nikita Bier (head of product at X, 1.3M followers)
+   replied "SXSI (pronounced sexy for short)". The coin took that exact
+   ticker and linked his reply. -> strong: the "Super Intelligence" meta
+   from Super Inu (#22), with a name coined by a huge account in reply to
+   Elon, and the first coin to carry it.
+31. Self-Aware Meme ($SAM) -- owner winner, 10-02: "early to the meta and got
+   all the attention". Ran ~17x. Launched on Agency's launchpad (#27), with X
+   @selfawarememe_: "the first self-aware meme on solana". It's a coin with
+   its own AI mind, the thing Agency's launchpad is built for. -> strong: the
+   first standout coin launched on a launchpad that was itself taking off,
+   so its holders and attention flowed in.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
