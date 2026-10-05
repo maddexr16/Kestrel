@@ -14,9 +14,6 @@ without reading raw git log. Newest entries at the top. See also
   anti-AI movement. SXSI was called ~$28K and ran ~34x on the "Super Intelligence"
   meta: Elon posted "SpaceX is a super intelligence company" and Nikita Bier replied
   "SXSI". SAM ran ~17x as an early coin launched on Agency's launchpad.
-- **STUDS (`EHwZjQen…`) was rejected for a launch bundle** (26 wallets bought 42% at
-  launch and still held 20%). It ran ~5x anyway, but the owner said rejecting it was
-  the right call, so the bundle rule stays as it is.
 
 ## 2026-10-02
 
