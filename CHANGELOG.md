@@ -5,6 +5,16 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-10-05
+
+- **Added Team Human ($Human, `8nPoBHiB…`), SpaceXSI ($SXSI, `DQysBW79…`) and
+  Self-Aware Meme ($SAM, `JCsKWhEL…`) to the owner's winners (#29–#31), and updated
+  Agency (#27) to its ~637x (~$28.5M), the bot's best call yet.** Human was called
+  ~$92K three minutes after graduating and ran ~61x on the brand-new #TeamHuman
+  anti-AI movement. SXSI was called ~$28K and ran ~34x on the "Super Intelligence"
+  meta: Elon posted "SpaceX is a super intelligence company" and Nikita Bier replied
+  "SXSI". SAM ran ~17x as an early coin launched on Agency's launchpad.
+
 ## 2026-10-02
 
 - **Added PUMPFUN ARMY ($ARMY, `29REVVLF…`) to the owner's losers (#24).** Owner: "a rug
