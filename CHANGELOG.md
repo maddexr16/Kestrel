@@ -12,6 +12,12 @@ without reading raw git log. Newest entries at the top. See also
   isn't on the losers list counts, even after it pulls back. The losers-list
   check still keeps known rugs like ARMY out.
 
+- **Added phubber ($phubber, `CBcjQNdt…`) to the owner's winners (#32).** Owner:
+  "such a good narrative with all the attention needed". The bot called it on
+  10-05 at ~$31K, just before it graduated, and it ran ~76x (~$2.4M). The name
+  is the real word for someone always on their phone, and the coin makes fun
+  of its own holders checking the chart.
+
 ## 2026-10-05
 
 - **The narrative check now sees what's trending right now, not just past

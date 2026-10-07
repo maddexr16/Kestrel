@@ -1094,6 +1094,14 @@ What has worked, based on the bot owner's own winners:
    its own AI mind, the thing Agency's launchpad is built for. -> strong: the
    first standout coin launched on a launchpad that was itself taking off,
    so its holders and attention flowed in.
+32. phubber ($phubber) -- owner winner, 10-07: "such a good narrative with all
+   the attention needed". Called ~$31K on the curve, just before it graduated,
+   and ran ~76x (~$2.4M). "Phubber" is a real word for someone who is always
+   on their phone (phone + snubber), and the site's lore is just that: eyes
+   down at dinner, swiping away the screen-time report, "we are all phubbers".
+   X @phubberx, site phubber.fun. -> strong: a classic, instantly-gettable
+   meme about something everyone does, and the holder checking the chart is
+   the joke itself.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
