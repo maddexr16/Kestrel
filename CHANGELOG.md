@@ -7,6 +7,12 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-07
 
+- **Added Harmful Slot Machine ($HSM, `2856wfnQ…`) to the owner's winners
+  (#34).** Owner: "great narrative". Vitalik Buterin called pump.fun a "harmful
+  slot machine", it trended on X, and this coin took the exact phrase. The bot
+  called it ~30 seconds after it graduated at ~$38K, and it was ~8x (~$300K)
+  within the hour.
+
 - **Added fly-42 project ($FLY, `AHmD5jaF…`) to the owner's winners (#33).**
   The owner ranks it with Agency and NPCs: "the tech works", and it's
   "something separate from the current meta". The bot called it today at ~$23K

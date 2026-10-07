@@ -1117,6 +1117,16 @@ What has worked, based on the bot owner's own winners:
    on real published science, open to check, and a fresh idea instead of one
    more AI-agent coin, so it stood out while everyone else was on the same
    meta.
+34. Harmful Slot Machine ($HSM) -- owner winner, 10-07: "great narrative".
+   Called ~$38K about 30 seconds after it graduated, and ran ~8x (~$300K)
+   within its first hour. Vitalik Buterin had just called pump.fun a
+   "harmful slot machine", and the quote was trending on X. The coin took
+   those exact words as its name and linked the dev's post (@KaneDevs) with
+   the X trending link. The dev pitched it as a repeat of his $Zero, made when
+   CZ said Solana had "zero runners" (he says it hit $10M): "a runner to mog
+   Vitalik & Ethereum". -> strong: named exactly after a fresh, trending insult
+   from a huge figure aimed at pump.fun itself, so the whole pump.fun crowd
+   has a reason to buy it back at him.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
