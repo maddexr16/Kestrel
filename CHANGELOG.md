@@ -7,6 +7,13 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-07
 
+- **Added fly-42 project ($FLY, `AHmD5jaF…`) to the owner's winners (#33).**
+  The owner ranks it with Agency and NPCs: "the tech works", and it's
+  "something separate from the current meta". The bot called it today at ~$23K
+  on the curve, and it ran ~32x (~$730K) within hours on ~$2.2M of volume. The
+  coin is run by a simulation of a real fruit fly's fully mapped brain, with no
+  AI. When its feeding neurons fire, it buys back and burns its own token.
+
 - **The bot's own winners in the live-trend list no longer need to be "still
   holding at least half their peak".** Owner's call: a coin that did 10x+ and
   isn't on the losers list counts, even after it pulls back. The losers-list
