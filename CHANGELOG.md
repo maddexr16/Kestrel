@@ -5,6 +5,13 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-10-07
+
+- **The bot's own winners in the live-trend list no longer need to be "still
+  holding at least half their peak".** Owner's call: a coin that did 10x+ and
+  isn't on the losers list counts, even after it pulls back. The losers-list
+  check still keeps known rugs like ARMY out.
+
 ## 2026-10-05
 
 - **The narrative check now sees what's trending right now, not just past

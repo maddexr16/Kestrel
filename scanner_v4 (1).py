@@ -175,10 +175,9 @@ NARRATIVE_MAX_TWEETS = 5   # how many recent tweets to read, if the X API is set
 TREND_REFRESH_MIN = 15
 TREND_ITEMS = 10           # how many entries to take from each source
 # The bot's own calls only count as "running" once they're real winners
-# (owner, 2026-10-05): RUNNER_MIN_MULTIPLE+ since the call, still holding at
-# least RUNNER_MIN_HOLD of their peak, and not on the owner's losers list.
+# (owner, 2026-10-05): RUNNER_MIN_MULTIPLE+ since the call and not on the
+# owner's losers list.
 RUNNER_MIN_MULTIPLE = 10
-RUNNER_MIN_HOLD = 0.5
 
 # ---- Social / legitimacy filters ----
 # Socials are optional -- a token with no website/Twitter at all is not rejected
@@ -343,8 +342,6 @@ def check_multiples():
         mcap = p.get("marketCap") or 0
         if not c or not c["mcap"] or not mcap:
             continue
-        c["now"] = mcap  # for the live-trends "runners" list
-        c["peak"] = max(c.get("peak", 0), mcap)
         multiple = int(mcap // c["mcap"])
         if multiple < 2 or multiple <= c["best"]:
             continue
@@ -1481,14 +1478,12 @@ def _coingecko():
 
 
 def _bot_runners():
-    """The bot's own calls that ran RUNNER_MIN_MULTIPLE+ and look real: still
-    holding RUNNER_MIN_HOLD of their peak (not a pump-and-dump) and not on the
+    """The bot's own calls that ran RUNNER_MIN_MULTIPLE+ and aren't on the
     owner's losers list in NARRATIVE_SYSTEM (matched by mint prefix)."""
     now = time.time()
     losers = NARRATIVE_SYSTEM.split("What has NOT worked")[-1].split("Score high:")[0]
     runs = sorted((c for m, c in list(called.items())
                    if c.get("best", 0) >= RUNNER_MIN_MULTIPLE
-                   and c.get("now", 0) >= RUNNER_MIN_HOLD * c.get("peak", float("inf"))
                    and m[:8] not in losers),
                   key=lambda c: -c["best"])
     return [f"${c['symbol']}: {c['best']}x since the call {fmt_duration(now - c['at'])} ago"
@@ -1505,7 +1500,7 @@ def trend_digest():
         for label, fn in [("Top US Google searches", _google_trends),
                           ("Trending Solana pools (GeckoTerminal)", _gecko_pools),
                           ("Trending on CoinGecko", _coingecko),
-                          ("This bot's recent real winners (10x+, still holding)", _bot_runners)]:
+                          ("This bot's recent real winners (10x+)", _bot_runners)]:
             try:
                 rows = fn()
             except Exception as e:
