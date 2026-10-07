@@ -1102,6 +1102,31 @@ What has worked, based on the bot owner's own winners:
    X @phubberx, site phubber.fun. -> strong: a classic, instantly-gettable
    meme about something everyone does, and the holder checking the chart is
    the joke itself.
+33. fly-42 project ($FLY) -- owner winner, 10-07, ranked up with Agency (#27)
+   and NPCs (#8): "such a good project", "something separate from the current
+   meta on crypto twitter that drew everyone's attention", "the tech works",
+   "all the volume is there". Called ~$23K on the curve, about 14 minutes
+   before it graduated, and ran ~32x (~$730K) within hours, on ~$2.2M of
+   volume. Site flythe.dev, X @fly42project. The coin is run by a simulated
+   fruit fly brain: the real, fully mapped fly connectome (165K neurons, 124M
+   synapses, Janelia FlyEM, the model from Shiu et al., Nature 2024), with no
+   training and no AI model. SOL in its wallet "tastes sweet", price drops and
+   bad posts taste bitter, and when its feeding neurons fire it buys back and
+   burns its own token from its creator fees. The site shows its body, all its
+   neurons and every transaction on-chain. -> strong: a real, working product
+   on real published science, open to check, and a fresh idea instead of one
+   more AI-agent coin, so it stood out while everyone else was on the same
+   meta.
+34. Harmful Slot Machine ($HSM) -- owner winner, 10-07: "great narrative".
+   Called ~$38K about 30 seconds after it graduated, and ran ~8x (~$300K)
+   within its first hour. Vitalik Buterin had just called pump.fun a
+   "harmful slot machine", and the quote was trending on X. The coin took
+   those exact words as its name and linked the dev's post (@KaneDevs) with
+   the X trending link. The dev pitched it as a repeat of his $Zero, made when
+   CZ said Solana had "zero runners" (he says it hit $10M): "a runner to mog
+   Vitalik & Ethereum". -> strong: named exactly after a fresh, trending insult
+   from a huge figure aimed at pump.fun itself, so the whole pump.fun crowd
+   has a reason to buy it back at him.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
