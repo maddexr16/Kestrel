@@ -7,6 +7,11 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-07
 
+- **The bot's own winners in the live-trend list no longer need to be "still
+  holding at least half their peak".** Owner's call: a coin that did 10x+ and
+  isn't on the losers list counts, even after it pulls back. The losers-list
+  check still keeps known rugs like ARMY out.
+
 - **Added phubber ($phubber, `CBcjQNdt…`) to the owner's winners (#32).** Owner:
   "such a good narrative with all the attention needed". The bot called it on
   10-05 at ~$31K, just before it graduated, and it ran ~76x (~$2.4M). The name
@@ -14,6 +19,18 @@ without reading raw git log. Newest entries at the top. See also
   of its own holders checking the chart.
 
 ## 2026-10-05
+
+- **The narrative check now sees what's trending right now, not just past
+  examples.** Each check gets a short live "Trending right now" list built from
+  free, keyless sources: top US Google searches (with a headline each),
+  GeckoTerminal's trending Solana pools, CoinGecko trending coins and categories,
+  and the bot's own recent calls that look like real winners: 10x or more, still
+  holding at least half their peak, and not on the owner's losers list (so
+  pump-and-dumps like the 09-30 batch and bundled coins like ARMY are left out). It refreshes at most
+  every 15 minutes (`TREND_REFRESH_MIN`), adds ~700 tokens per check, and a source
+  that's down is just left out. Claude is told a match helps, but a theme missing
+  from the list isn't held against a coin. Reddit was tried and blocks keyless
+  requests.
 
 - **Added Team Human ($Human, `8nPoBHiB…`), SpaceXSI ($SXSI, `DQysBW79…`) and
   Self-Aware Meme ($SAM, `JCsKWhEL…`) to the owner's winners (#29–#31), and updated

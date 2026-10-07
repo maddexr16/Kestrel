@@ -6,6 +6,7 @@ import re
 import sys
 import threading
 import time
+import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 
@@ -165,6 +166,18 @@ NARRATIVE_EFFORT = "medium"  # low | medium | high -- more = deeper but slower/p
 NARRATIVE_MAX_SEARCHES = 3   # web searches per coin
 NARRATIVE_SITE_CHARS = 4000  # how much website text Claude gets to read
 NARRATIVE_MAX_TWEETS = 5   # how many recent tweets to read, if the X API is set
+# Live trends: every narrative check also gets a short "what's hot right now"
+# list, so Claude can tell if a coin rides today's story instead of judging
+# only from the past winners/losers. All sources are free and need no key
+# (Google Trends US searches, GeckoTerminal's trending Solana pools, CoinGecko
+# trending, and the bot's own calls that are running). Fetched at most once
+# per TREND_REFRESH_MIN; if a source is down it's just left out.
+TREND_REFRESH_MIN = 15
+TREND_ITEMS = 10           # how many entries to take from each source
+# The bot's own calls only count as "running" once they're real winners
+# (owner, 2026-10-05): RUNNER_MIN_MULTIPLE+ since the call and not on the
+# owner's losers list.
+RUNNER_MIN_MULTIPLE = 10
 
 # ---- Social / legitimacy filters ----
 # Socials are optional -- a token with no website/Twitter at all is not rejected
@@ -837,6 +850,13 @@ text alone:
 - Has this exact narrative already been done by an older, bigger coin?
   (An original beats the 5th copy.)
 
+Each coin comes with a "Trending right now" list, fetched live: top US Google
+searches (with a headline), the hottest Solana pools, CoinGecko's trending
+coins, and the bot's own recent calls that are running. Use it to see if this
+coin rides today's story or a meta that's working right now (e.g. an Agency
+launchpad coin while Agency is running). A match helps; the list is a hint, not
+proof, and a coin isn't marked down just because its theme isn't on it.
+
 What has worked, based on the bot owner's own winners:
 1. StonkGO ($SGO) -- called $80K, ran to $200K. Live product: a real-world
    treasure-hunt game with SOL prizes at landmarks in dozens of cities. Real X
@@ -1425,6 +1445,82 @@ def github_facts(links):
     return facts
 
 
+_trends = {"at": 0, "text": ""}
+_trends_lock = threading.Lock()
+
+
+def _google_trends():
+    r = requests.get("https://trends.google.com/trending/rss?geo=US", headers=UA, timeout=10)
+    r.raise_for_status()
+    ns = {"ht": "https://trends.google.com/trending/rss"}
+    out = []
+    for item in ET.fromstring(r.content).iter("item"):
+        title = (item.findtext("title") or "").strip()
+        traffic = item.findtext("ht:approx_traffic", "", ns).strip()
+        news = (item.findtext("ht:news_item/ht:news_item_title", "", ns) or "").strip()
+        out.append(f"{title} ({traffic} searches)" + (f": {html.unescape(news)[:120]}" if news else ""))
+    return out[:TREND_ITEMS]
+
+
+def _gecko_pools():
+    r = requests.get("https://api.geckoterminal.com/api/v2/networks/solana/trending_pools",
+                     headers=UA, timeout=10)
+    r.raise_for_status()
+    out = []
+    for d in r.json().get("data", [])[:TREND_ITEMS]:
+        a = d.get("attributes") or {}
+        ch = a.get("price_change_percentage") or {}
+        out.append(f"{a.get('name', '?')}: ${fmt_num(float(a.get('market_cap_usd') or a.get('fdv_usd') or 0))} mcap, "
+                   f"{ch.get('h1', '?')}% 1h, {ch.get('h24', '?')}% 24h, "
+                   f"pool opened {(a.get('pool_created_at') or '?')[:10]}")
+    return out
+
+
+def _coingecko():
+    r = requests.get("https://api.coingecko.com/api/v3/search/trending", headers=UA, timeout=10)
+    r.raise_for_status()
+    d = r.json()
+    coins = [f"{c['item']['name']} (${c['item']['symbol']})" for c in d.get("coins", [])[:TREND_ITEMS]]
+    cats = [c.get("name") for c in d.get("categories", []) if c.get("name")]
+    return [", ".join(coins)] + ([f"Trending categories: {', '.join(cats)}"] if cats else [])
+
+
+def _bot_runners():
+    """The bot's own calls that ran RUNNER_MIN_MULTIPLE+ and aren't on the
+    owner's losers list in NARRATIVE_SYSTEM (matched by mint prefix)."""
+    now = time.time()
+    losers = NARRATIVE_SYSTEM.split("What has NOT worked")[-1].split("Score high:")[0]
+    runs = sorted((c for m, c in list(called.items())
+                   if c.get("best", 0) >= RUNNER_MIN_MULTIPLE
+                   and m[:8] not in losers),
+                  key=lambda c: -c["best"])
+    return [f"${c['symbol']}: {c['best']}x since the call {fmt_duration(now - c['at'])} ago"
+            for c in runs[:TREND_ITEMS]]
+
+
+def trend_digest():
+    """The "what's hot right now" text for the narrative check, refreshed at
+    most every TREND_REFRESH_MIN. Never raises; a failed source is left out."""
+    with _trends_lock:
+        if time.time() - _trends["at"] < TREND_REFRESH_MIN * 60:
+            return _trends["text"]
+        parts = []
+        for label, fn in [("Top US Google searches", _google_trends),
+                          ("Trending Solana pools (GeckoTerminal)", _gecko_pools),
+                          ("Trending on CoinGecko", _coingecko),
+                          ("This bot's recent real winners (10x+)", _bot_runners)]:
+            try:
+                rows = fn()
+            except Exception as e:
+                print(f"Trends: {label} failed ({type(e).__name__})")
+                continue
+            if rows:
+                parts.append(f"{label}:\n" + "\n".join(f"- {x}" for x in rows))
+        _trends["at"] = time.time()
+        _trends["text"] = "\n".join(parts)
+        return _trends["text"]
+
+
 def narrative_check(name, symbol, soc, image_url, market):
     """Asks Claude whether this coin's narrative/tech is something traders
     will pile into. It reads the description, website text, every link, the
@@ -1464,6 +1560,10 @@ def narrative_check(name, symbol, soc, image_url, market):
     if soc.get("website"):
         lines.append(f"Website ({soc['website']}) text:\n"
                      f"{soc.get('site_text') or '(could not read -- likely a JS-only site)'}")
+
+    trends = trend_digest()
+    if trends:
+        lines.append("Trending right now (fetched live for you):\n" + trends)
 
     content = []
     logo = fetch_logo(image_url)
