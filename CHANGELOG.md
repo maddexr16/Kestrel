@@ -5,6 +5,21 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-10-08
+
+- **Added Smack Cat ($SMACK, `CjZNMqjb…`) to the owner's losers (#25).** Owner: "had a
+  huge bundle at the very beginning". On-chain, three wallets bought ~15% of supply in
+  the coin's creation block. The dev bought ~10.9% of that inside the create
+  transaction itself, and the other two bought 2.6% and 1.4%. All three had sold out
+  within five minutes. The bot called it at 13:21, about four minutes after it
+  graduated, at ~$115–145K. It was ~$34K two minutes later. Only the owner's call and
+  this evidence went into the prompt, with no lesson drawn.
+  - **Why the bundle check passed it:** the card said "2 wallets bought 3.9%". The
+    check counts a buy only when tokens leave a pool in the same transaction. In the
+    create transaction the supply is freshly minted, so nothing leaves a pool, and the
+    dev's ~10.9% buy is skipped. Counting it gives ~15%, which still passes: the limits
+    are 30% bought or 10% still held, and they held 0%. Not changed.
+
 ## 2026-10-07
 
 - **Added Harmful Slot Machine ($HSM, `2856wfnQ…`) to the owner's winners
