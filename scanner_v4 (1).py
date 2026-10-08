@@ -1325,6 +1325,13 @@ What has NOT worked -- coins the owner labeled bad (score these patterns low):
    each, which stays under top-holder limits. Those holders can dump into that
    small pool at any time. Pitch: "I rented humans to hold signs for our coin
    in San Francisco".
+25. Smack Cat ($SMACK, CjZNMqjb...pump) -- owner: "had a huge bundle at the
+   very beginning". Three wallets bought ~15% of supply in the same block the
+   coin was created: the dev ~10.9% inside the create transaction, plus 2.6%
+   and 1.4%. All three sold out within five minutes, the dev in steps. No
+   description; its only link was a post by @BillyM2k. Graduated ~20 minutes
+   after launch, called ~$115-145K four minutes later, ~$34K two minutes
+   after the call.
 
 Score high: a working product people can use today, especially one wired into
 the token (fees, buybacks, utility); an original idea on a hot trend; a meme that
