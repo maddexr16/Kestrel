@@ -1127,6 +1127,14 @@ What has worked, based on the bot owner's own winners:
    Vitalik & Ethereum". -> strong: named exactly after a fresh, trending insult
    from a huge figure aimed at pump.fun itself, so the whole pump.fun crowd
    has a reason to buy it back at him.
+35. Doge Pepe ($DOPE) -- owner winner, 10-11: "such a good narrative that got
+   so much attention". Called ~$175K about 3 minutes after its PumpSwap pool
+   opened, and ran ~12x (~$2.1M) the same day. Its site pitches it as "Wrong
+   API. Right face. The most expensive accident in meme history", a coin that
+   was launched by mistake, with a Doge-Pepe mashup face, an X community and
+   holder rewards. -> strong: an "accident" story plus a face that merges
+   the two biggest meme icons, which pulled far more attention than the
+   other $DOPE tickers launched around it.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the

@@ -5,6 +5,16 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-10-13
+
+- **Added Doge Pepe ($DOPE, `33jENUQn…`) to the owner's winners (#35).** Owner:
+  "such a good narrative that got so much attention". Its site sells it as "Wrong
+  API. Right face. The most expensive accident in meme history", a coin launched
+  by mistake with a Doge-Pepe mashup face. The bot called it on 10-11 at ~$175K,
+  about 3 minutes after its PumpSwap pool opened, and its best was ~12x (~$2.1M).
+  The "Rejected DOPE: narrative 24/100" line in the log is a different $DOPE (a
+  drug-dealer-themed launchpad), not this one.
+
 ## 2026-10-08
 
 - **Added Smack Cat ($SMACK, `CjZNMqjb…`) to the owner's losers (#25).** Owner: "had a
