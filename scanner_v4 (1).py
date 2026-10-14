@@ -1134,7 +1134,27 @@ What has worked, based on the bot owner's own winners:
    was launched by mistake, with a Doge-Pepe mashup face, an X community and
    holder rewards. -> strong: an "accident" story plus a face that merges
    the two biggest meme icons, which pulled far more attention than the
-   other $DOPE tickers launched around it.
+   other $DOPE tickers launched around it. Owner, 10-14: it rode the main
+   meta of the moment, and the one miss was timing: "called a little late",
+   an earlier call would have left more room to make money.
+36. Quantum Inu ($QI, 8TiMkgvs...) -- owner winner, 10-14: "really good
+   narrative that got the attention it deserved", tied to the main meta.
+   Not called by the bot: it launched 10-09 on PQC Market, not pump.fun.
+   First traded ~$39K and peaked ~$5.8M about a day later (~150x). Site
+   quantuminuofficial.com, X @QuantumInu4L: "the cosmic Inu of Solana", a
+   Shiba in glowing atom rings, launched on a launchpad that signs each
+   coin's origin with post-quantum cryptography. -> strong: another
+   "<big idea> Inu" with a two-letter ticker in the Super Inu (#22) mould,
+   joining the quantum story to a launchpad that actually uses it.
+37. Space Inu ($SI, HfpLdX35...) -- owner winner, 10-14: "really good
+   narrative that got the attention it deserved", tied to the main meta.
+   SpaceX posted its Falcon 9 CRS-35 launch (1.3M views) and a 10.7K-follower
+   account quoted it within the hour: "there is a literal space inu in this
+   falcon 9 rocket blast?" (39K views). The coin linked that post. Called
+   ~$32K on the curve about 2 minutes after the post and 3 minutes before it
+   graduated, and ran ~19x (~$600K). -> strong: an Inu spotted in an official
+   SpaceX launch, carrying the SI ticker that Super Inu (#22) and SpaceXSI
+   (#30) made, so it plugged straight into the running SI meta.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the

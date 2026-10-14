@@ -5,6 +5,18 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-10-14
+
+- **Added Quantum Inu ($QI, `8TiMkgvs…`) and Space Inu ($SI, `HfpLdX35…`) to
+  the owner's winners (#36, #37), and noted on Doge Pepe (#35) that it was
+  "called a little late".** Owner: all three had "really good narratives that
+  got the attention they deserved" and fit the main meta. Space Inu: the bot
+  called it at ~$32K on the curve, 2 minutes after a post spotted an "inu" in a
+  SpaceX Falcon 9 launch, and it ran ~19x (~$600K). Quantum Inu launched on PQC
+  Market instead of pump.fun, so the bot never saw it; it went ~$39K to ~$5.8M
+  in about a day. For DOPE, the owner's only complaint was timing: the ~$175K
+  call left less room than an earlier one would have.
+
 ## 2026-10-13
 
 - **Added Doge Pepe ($DOPE, `33jENUQn…`) to the owner's winners (#35).** Owner:
