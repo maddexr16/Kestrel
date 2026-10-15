@@ -5,6 +5,28 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-10-14
+
+- **Added Quantum Inu ($QI, `8TiMkgvs…`) and Space Inu ($SI, `HfpLdX35…`) to
+  the owner's winners (#36, #37), and noted on Doge Pepe (#35) that it was
+  "called a little late".** Owner: all three had "really good narratives that
+  got the attention they deserved" and fit the main meta. Space Inu: the bot
+  called it at ~$32K on the curve, 2 minutes after a post spotted an "inu" in a
+  SpaceX Falcon 9 launch, and it ran ~19x (~$600K). Quantum Inu launched on PQC
+  Market instead of pump.fun, so the bot never saw it; it went ~$39K to ~$5.8M
+  in about a day. For DOPE, the owner's only complaint was timing: the ~$175K
+  call left less room than an earlier one would have.
+
+## 2026-10-13
+
+- **Added Doge Pepe ($DOPE, `33jENUQn…`) to the owner's winners (#35).** Owner:
+  "such a good narrative that got so much attention". Its site sells it as "Wrong
+  API. Right face. The most expensive accident in meme history", a coin launched
+  by mistake with a Doge-Pepe mashup face. The bot called it on 10-11 at ~$175K,
+  about 3 minutes after its PumpSwap pool opened, and its best was ~12x (~$2.1M).
+  The "Rejected DOPE: narrative 24/100" line in the log is a different $DOPE (a
+  drug-dealer-themed launchpad), not this one.
+
 ## 2026-10-08
 
 - **Added Smack Cat ($SMACK, `CjZNMqjb…`) to the owner's losers (#25).** Owner: "had a
