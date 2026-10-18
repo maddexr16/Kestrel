@@ -7,6 +7,17 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-18
 
+- **Two temporary failures now get rechecked instead of rejecting a coin for good:**
+  - **RugCheck "Large Amount of LP Unlocked".** This flag tends to appear right
+    as a coin graduates and then clear. El Gato was rejected for it and ran to
+    ~$650K. It caused 503 of the 1,458 rejections since 10-15. The bot now
+    rechecks every minute and only rejects if the flag is still there after 15
+    minutes (`LP_UNLOCKED_RETRY_MIN`). Every other RugCheck danger still rejects
+    straight away.
+  - **Website returning 403 or 429** (blocked or rate-limited). FTR was rejected
+    this way and ran to ~$1.7M. These now get 3 tries, 2 minutes apart, like
+    "website did not load". Other 4xx errors still reject.
+- **The multiple-check fix (PR #82) was closed at the owner's request.**
 - **Added three owner winners the bot missed (#42–#44), all rated "really good
   narrative":**
   - Flying Tesla Roadster ($FTR, `DFMt2FyL…`), ~$1.7M. Rejected because its
@@ -20,7 +31,7 @@ without reading raw git log. Newest entries at the top. See also
 
   Both the RugCheck flag and the website error turned out to be temporary, but
   either one rejects a coin for good. "LP Unlocked" alone caused 503 of the 1,458
-  rejections since 10-15. The filters have not been changed yet.
+  rejections since 10-15. Both are now rechecked (see the entry above).
 - **Added four owner winners (#38–#41), all called by the bot:**
   - mucron (`3A3qjns3…`): a cartoon Macron over a burning Paris during the live
     France riots, with "live real attention especially on twitter". Called at

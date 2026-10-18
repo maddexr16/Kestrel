@@ -62,6 +62,7 @@ MAX_TOP10_PERCENT = 50     # reject if top 10 holders own more than this %
 ALERT_ON_BONDING_CURVE = True   # owner: allow curve coins (BYX: 463 holders, 4% top wallet) -- FOMO shows "pre-bonded" on these
 MIN_HOLDERS = 75           # owner's pick; FOMO doesn't publish its "few holders" cutoff
 MAX_SINGLE_HOLDER_PCT = 15 # reject if one real (non-pool) wallet owns this much
+LP_UNLOCKED_RETRY_MIN = 15 # RugCheck "LP Unlocked": recheck every minute, reject if still there after this
 CHECK_EVERY = 10           # seconds between checks
 
 # ---- Early discovery ----
@@ -236,6 +237,7 @@ watch = {}          # mint -> when the new-launch feed first showed it
 early_no_socials = set()  # early-feed coins with no X/website in their metadata
 in_flight = set()   # coins currently being fully checked by a worker
 retry_at = {}       # mint -> don't recheck before this time (e.g. too few holders yet)
+lp_unlocked_since = {}  # mint -> when RugCheck first said "LP Unlocked" for it
 called = {}         # mint -> {mcap, msg_id, symbol, at, best}: alerts to follow for 2x/3x/...
 alert_counts = {"sent": 0, "winner": 0}  # since start, shown in the hourly heartbeat
 
@@ -386,6 +388,7 @@ def security_check(mint):
                                              or all_holders[0].get("address") in pools)
 
     warnings = 0
+    lp_unlocked = False
     for risk in d.get("risks") or []:
         level = risk.get("level")
         name = str(risk.get("name"))
@@ -393,6 +396,12 @@ def security_check(mint):
         # which RugCheck reports as a "single holder". Our own top-10 check
         # below measures real holders with pools removed, so skip those.
         if biggest_is_pool and name in ("Single holder ownership", "High holder concentration"):
+            continue
+        # Shows up around graduation and often clears minutes later (El Gato,
+        # 10-16: flagged as it graduated, clean since, ran to ~$650K). It was
+        # a third of all rejections, so recheck instead -- see LP_UNLOCKED_RETRY_MIN.
+        if level == "danger" and name == "Large Amount of LP Unlocked":
+            lp_unlocked = True
             continue
         if level == "danger":
             return False, "RugCheck danger: " + name
@@ -408,8 +417,13 @@ def security_check(mint):
     if total_holders < MIN_HOLDERS:
         # not permanent: holder counts grow, so recheck instead of rejecting
         return None, f"only {total_holders} holders (need {MIN_HOLDERS})"
+    if lp_unlocked:
+        first = lp_unlocked_since.setdefault(mint, time.time())
+        if time.time() - first >= LP_UNLOCKED_RETRY_MIN * 60:
+            return False, "RugCheck danger: Large Amount of LP Unlocked"
+        return None, "RugCheck: Large Amount of LP Unlocked (rechecking)"
 
-    return True, {"top10": top10, "warnings": warnings, "report": d}
+    return True,{"top10": top10, "warnings": warnings, "report": d}
 
 
 def pool_accounts(report):
@@ -725,6 +739,10 @@ def check_website(url, handle):
         return None, "website did not load"
     if r.status_code >= 500:
         return None, f"website error {r.status_code}"
+    if r.status_code in (403, 429):
+        # Often a bot block or rate limit that clears (FTR, 10-14: 403 when
+        # checked, loads fine later, ran to ~$1.7M) -- retried a few minutes apart.
+        return None, f"website returned {r.status_code}"
     if r.status_code >= 400:
         return False, f"website returned {r.status_code}"
     if "html" not in r.headers.get("content-type", "").lower():
@@ -2150,6 +2168,8 @@ def make_card(mint, profile, p=None, source="profile"):
         if attempts[mint] >= 3:
             rejected.add(mint)
         print(f"Skipped {symbol} for now: {soc}")
+        if soc.startswith("website returned"):  # 403/429: give the block time to clear
+            retry_at[mint] = time.time() + 120
         return None
 
     # Security check last, only for tokens that passed everything above
