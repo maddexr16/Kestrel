@@ -7,6 +7,20 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-18
 
+- **Added three owner winners the bot missed (#42–#44), all rated "really good
+  narrative":**
+  - Flying Tesla Roadster ($FTR, `DFMt2FyL…`), ~$1.7M. Rejected because its
+    website returned 403 when checked; the same page loads fine now.
+  - El Gato ($Gato, `55A3VxMB…`), ~$650K. Rejected because RugCheck flagged
+    "Large Amount of LP Unlocked" right as it graduated. RugCheck shows no risks
+    for it now.
+  - catonboard ($onboard, `5ubruMYp…`), ~$580K. The narrative check gave it
+    37/100 minutes after launch, while the dev's post was still small. That post
+    later reached 41K views.
+
+  Both the RugCheck flag and the website error turned out to be temporary, but
+  either one rejects a coin for good. "LP Unlocked" alone caused 503 of the 1,458
+  rejections since 10-15. The filters have not been changed yet.
 - **Added four owner winners (#38–#41), all called by the bot:**
   - mucron (`3A3qjns3…`): a cartoon Macron over a burning Paris during the live
     France riots, with "live real attention especially on twitter". Called at

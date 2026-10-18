@@ -1187,6 +1187,30 @@ What has worked, based on the bot owner's own winners:
    solana" that sends fees to the artist. Called 10-16 at ~$31K about 35
    minutes after that post, and ran ~29x (~$900K). -> strong: an official
    mascot change by the chain itself; later "glow" copies scored 16.
+42. Flying Tesla Roadster ($FTR, DFMt2FyL...pump) -- owner winner, 10-18:
+   "really good narrative". Its X (@FTRonPUMP): "Uniting the Tesla x SpaceX
+   narrative behind Elon's next-gen Roadster". It graduated 10-14 and was
+   ~$1.7M on 10-18, with dozens of FTR copies launched around it. Not
+   called: its website (an otcdesks.cash coin page) returned 403 when the
+   bot checked, so its narrative was never scored. -> strong: one name that
+   ties Elon's two companies together around a real product, which kept
+   attention long enough for a multi-day run.
+43. El Gato ($Gato, 55A3VxMB...pump) -- owner winner, 10-18: "really good
+   narrative". Site mygato.xyz: "Most viral PFP cat paired with pump", with
+   a PFP generator. It graduated 10-16 and was ~$650K on 10-18. It started
+   a cat meta: French copies (bonjour, Chat) scored 24-34 and a late $Gato
+   copy 27, which is right. Not called: RugCheck flagged "Large Amount of
+   LP Unlocked" right as it graduated, so its narrative was never scored.
+   -> strong: the internet's most-used cat PFP tied to pump.fun itself, with
+   a tool that gets holders to wear it.
+44. catonboard ($onboard, 5ubruMYp...pump) -- owner winner, 10-18: "really
+   good narrative". The dev's post: "pumpfun is spending millions on
+   onboarding... we somehow never ran the most viral cat on board meme on
+   the internet". Scored 37 and rejected minutes after launch, because the
+   dev had ~59 followers then. The post went on to 41K views, and the coin
+   was ~$580K on 10-18. -> strong: the famous "cat on board" meme timed to
+   pump.fun's own onboarding push. Small reach at launch didn't hold this
+   one back.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
