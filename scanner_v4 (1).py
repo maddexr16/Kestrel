@@ -1155,6 +1155,38 @@ What has worked, based on the bot owner's own winners:
    graduated, and ran ~19x (~$600K). -> strong: an Inu spotted in an official
    SpaceX launch, carrying the SI ticker that Super Inu (#22) and SpaceXSI
    (#30) made, so it plugged straight into the running SI meta.
+38. mucron ($mucron, 3A3qjns3...pump) -- owner winner, 10-18: "really good
+   narrative with live real attention especially on twitter". A cartoon
+   Macron (pair name "imanuel") clinging to the Eiffel Tower over a burning
+   Paris, riding the live France riots; X community only, no site. Called
+   10-18 at ~$21K on the curve, and ran ~38x (~$800K) on ~$3M of volume.
+   -> strong: the head of state at the centre of a live news story, drawn
+   as a simple mascot while the story was trending on X. The same riots
+   gave MACAROON, a weaker pun on Macron, only 48.
+39. Tetsuo Super Intelligence ($TSI, AcV6CcpM...pump) -- owner winner, 10-18:
+   "really good tech that got lots of attention quick and went to high good
+   market caps". @tetsuoai, an AI project, put out an official music video
+   on YouTube titled "TETSUO SI" ("an SI assistant that does exactly what
+   it's told... made in 44 hours by 116 agents"). The coin is that name, and
+   a trader's post saying "he already named it TETSUO SI" (21K views)
+   linked it. Called 10-17 at ~$75K, ~4 minutes after its PumpSwap pool
+   opened, and ran ~10x (~$750K). -> strong: the "<X> Super Intelligence"
+   meta (#22, #30), but named by the AI project itself. Copycat TSIs that
+   only borrowed the Tetsuo name scored 18-22, which is right.
+40. HeyGrok ($HeyGrok, 81a4zMdX...pump) -- owner winner, 10-18: "really good
+   tech that got lots of attention quick and went to high good market caps".
+   A voice launchpad: "Hey Grok, launch a coin", 0 SOL and no dev buy, with
+   its own site and X. Called 10-17 at ~$24K, right as its pool opened, and
+   ran ~22x (~$530K). -> strong: a working tool riding the Grok name, so it
+   has a product to show instead of only a borrowed name.
+41. Glow ($Glow, 9KDhovVA...pump) -- owner winner, 10-18: "solana changed
+   their mascot", "the bot was early", "a really good coin that went to a
+   good market cap". Solana and Anza changed their profile pictures to
+   Glow, a new mascot drawn by @defido, and Solana staff started posting
+   it. The coin linked a 3.7K-follower post calling it "the cashcat of
+   solana" that sends fees to the artist. Called 10-16 at ~$31K about 35
+   minutes after that post, and ran ~29x (~$900K). -> strong: an official
+   mascot change by the chain itself; later "glow" copies scored 16.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
