@@ -5,6 +5,26 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-10-18
+
+- **Added four owner winners (#38–#41), all called by the bot:**
+  - mucron (`3A3qjns3…`): a cartoon Macron over a burning Paris during the live
+    France riots, with "live real attention especially on twitter". Called at
+    ~$21K, best ~38x.
+  - Tetsuo Super Intelligence ($TSI, `AcV6CcpM…`): named after an AI project's
+    own "TETSUO SI" music video. Called at ~$75K, best ~10x.
+  - HeyGrok (`81a4zMdX…`): a "Hey Grok, launch a coin" voice launchpad. Called
+    at ~$24K, best ~22x.
+  - Glow (`9KDhovVA…`): Solana's new mascot, which the chain switched its own
+    profile picture to. Called early at ~$31K, best ~29x.
+
+  The owner rated TSI and HeyGrok as "really good tech". The Anthropic credit
+  balance had run out, so mucron's narrative check was skipped and it went out
+  without a score.
+- **The scanner was found stopped on 10-18 at ~7:55 AM, 72 hours after the last
+  boot.** The likely cause is the scheduled task's default "stop after 3 days"
+  limit. The owner was given the elevated command that removes the limit.
+
 ## 2026-10-14
 
 - **Added Quantum Inu ($QI, `8TiMkgvs…`) and Space Inu ($SI, `HfpLdX35…`) to
