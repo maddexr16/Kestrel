@@ -367,11 +367,22 @@ def security_check(mint):
         r = requests.get(
             f"https://api.rugcheck.xyz/v1/tokens/{mint}/report", timeout=15
         )
-        if r.status_code != 200:
-            return None, "RugCheck unavailable"
-        d = r.json()
     except Exception:
-        return None, "RugCheck error"
+        r = None
+    if r is None or r.status_code >= 500:
+        # RugCheck itself is down (10-18: its domain stopped resolving and
+        # every coin sat in "RugCheck error") -- build the same report from
+        # the chain meanwhile. Back to RugCheck as soon as it answers again.
+        d = chain_report(mint)
+        if d is None:
+            return None, "RugCheck down, on-chain check failed"
+    elif r.status_code != 200:
+        return None, "RugCheck unavailable"
+    else:
+        try:
+            d = r.json()
+        except Exception:
+            return None, "RugCheck error"
 
     if d.get("mintAuthority"):
         return False, "mint authority not revoked"
@@ -424,6 +435,63 @@ def security_check(mint):
         return None, "RugCheck: Large Amount of LP Unlocked (rechecking)"
 
     return True,{"top10": top10, "warnings": warnings, "report": d}
+
+
+def chain_report(mint):
+    """A RugCheck-shaped report built from our own RPC + DexScreener, used only
+    while RugCheck is down. Covers authorities, holders and Token-2022 traps;
+    RugCheck's own risk flags (LP unlocked, insiders, copycat...) aren't
+    available. None if any part couldn't be fetched."""
+    acct = rpc("getAccountInfo", [mint, {"encoding": "jsonParsed"}])
+    info = ((((acct or {}).get("value") or {}).get("data") or {}).get("parsed") or {}).get("info")
+    supply = int((info or {}).get("supply") or 0)
+    if not supply:
+        return None
+    largest = rpc("getTokenLargestAccounts", [mint])
+    accts = rpc("getTokenAccounts", {"mint": mint, "limit": 1000})
+    if largest is None or accts is None:
+        return None
+    big = [a for a in largest.get("value") or [] if int(a.get("amount") or 0) > 0]
+    owners = rpc("getMultipleAccounts", [[a["address"] for a in big], {"encoding": "jsonParsed"}])
+    if big and owners is None:
+        return None
+    top = []
+    for a, o in zip(big, (owners or {}).get("value") or []):
+        owner = ((((o or {}).get("data") or {}).get("parsed") or {}).get("info") or {}).get("owner")
+        top.append({"address": a["address"], "owner": owner, "pct": int(a["amount"]) / supply * 100})
+
+    # The pool/bonding curve is the biggest "holder" -- its owner is the
+    # DexScreener pair address. Without it every coin would look concentrated.
+    try:
+        pairs = requests.get(f"https://api.dexscreener.com/latest/dex/tokens/{mint}",
+                             timeout=10).json().get("pairs") or []
+    except Exception:
+        return None
+    if not pairs:
+        return None
+
+    risks = []
+    for ext in info.get("extensions") or []:
+        kind, state = ext.get("extension"), ext.get("state") or {}
+        fee = any((state.get(k) or {}).get("transferFeeBasisPoints")
+                  for k in ("olderTransferFee", "newerTransferFee"))
+        if ((kind == "permanentDelegate" and state.get("delegate"))
+                or (kind == "transferHook" and state.get("programId"))
+                or (kind == "transferFeeConfig" and fee)
+                or (kind == "defaultAccountState" and state.get("accountState") == "frozen")
+                or kind == "nonTransferable"):
+            risks.append({"level": "danger", "name": f"Token-2022 {kind}"})
+
+    return {
+        "source": "chain",
+        "mintAuthority": info.get("mintAuthority"),
+        "freezeAuthority": info.get("freezeAuthority"),
+        "token": {"supply": supply, "decimals": info.get("decimals") or 0},
+        "topHolders": top,
+        "totalHolders": sum(1 for t in accts.get("token_accounts") or [] if int(t.get("amount") or 0) > 0),
+        "markets": [{"pubkey": p["pairAddress"]} for p in pairs if p.get("pairAddress")],
+        "risks": risks,
+    }
 
 
 def pool_accounts(report):
@@ -2301,6 +2369,12 @@ def make_card(mint, profile, p=None, source="profile"):
         linked_line = (f"{linked['wallets']} of top {linked['checked']} hold <code>{linked['pct']:.1f}%</code> {mark}"
                        + (f" ({why})" if why else ""))
 
+    if info["report"].get("source") == "chain":
+        rug_lines = "├ RugCheck      ❓ down, checked on-chain (no LP-lock/insider data)"
+    else:
+        rug_lines = (f"├ RugCheck warn <code>{info['warnings']}</code>\n"
+                     f"├ Insiders      <code>{info['report'].get('graphInsidersDetected') or 0}</code>")
+
     text = f"""<b>{html.escape(name)}</b> (${html.escape(symbol)})
 └ Scanner | {fmt_age(age_min)} old · {"new-launch feed ⚡" if source == "early" else "DexScreener profile"}{match_block}{desc_block}
 
@@ -2321,8 +2395,7 @@ def make_card(mint, profile, p=None, source="profile"):
 <b>Security</b> <i>(free sources only — see note below)</i>
 ├ Top 10        <code>{info['top10']:.0f}%</code>
 ├ Mint/Freeze   revoked ✅
-├ RugCheck warn <code>{info['warnings']}</code>
-├ Insiders      <code>{info['report'].get('graphInsidersDetected') or 0}</code>
+{rug_lines}
 ├ Launch bundle {bundle_line}
 ├ Linked wallets {linked_line}
 └ DEX Paid      {dex_paid}

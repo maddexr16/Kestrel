@@ -7,6 +7,20 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-10-18
 
+- **RugCheck went down, so the bot now runs the security check itself until
+  it's back.** Late on 10-18, `rugcheck.xyz` stopped resolving everywhere, not
+  just on our PC. Every coin got stuck at "RugCheck error" and no alerts went out.
+  Now, when RugCheck can't be reached or returns a 5xx error, the bot builds the
+  same report from the Helius RPC plus DexScreener (`chain_report`). That report
+  covers mint/freeze authority, holder count, top-10 and single-wallet %
+  (pools/bonding curve left out using DexScreener's pair address), and
+  dangerous Token-2022 settings. Bundle and linked-wallet checks still run.
+  The fallback can't see RugCheck's own flags (LP unlocked, insiders,
+  copycat), so alerts sent this way say "RugCheck ❓ down, checked on-chain".
+  When RugCheck answers again, the bot uses it again automatically. We looked
+  at Solana Tracker (needs a paid API key for this volume; its website blocks
+  bots) and GoPlus (free, but leaves out holders on graduated coins) and went
+  with the on-chain check instead.
 - **Two temporary failures now get rechecked instead of rejecting a coin for good:**
   - **RugCheck "Large Amount of LP Unlocked".** This flag tends to appear right
     as a coin graduates and then clear. El Gato was rejected for it and ran to
