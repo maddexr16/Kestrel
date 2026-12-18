@@ -5,6 +5,37 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-12-17
+
+- **The narrative check has been off for a long time: the Anthropic API key
+  in `run_scanner.ps1` is invalid.** Anthropic now answers it with 401
+  "invalid x-api-key" (tested today). That's different from the earlier
+  "credit balance is too low" outages. The log has ~2,500 "Narrative check
+  skipped: Anthropic API key rejected" lines, and every coin below went out
+  unscored. None of the owner's winners/losers do anything until a new key
+  from console.anthropic.com is put in `run_scanner.ps1` and the scanner is
+  restarted. Not fixed yet: it needs the owner's new key.
+- **Added five owner winners (#45–#49). The bot called all five**, early, while
+  the narrative check was down. Best multiples are from the bot's own 2x/3x
+  replies in the log:
+  - Impeach ($Impeach, `F2xQeTCT…`), ~44x. "Good political catch." Launched
+    11-03, US midterm election day, as "The Peach of Impeachment".
+  - A Meme Dog ($AMD, `DDmGnuvr…`), ~144x. Owner: "a 100x+", "such a good
+    narrative". A meme dog on AMD's stock ticker, paired against tokenized
+    AMD stock, riding the stocks-vs-tokenization story.
+  - Anakin Skywalker ($Anakin, `ExxzYBTt…`), ~117x, paired against $PUMP.
+  - Warren Currency ($Warren, `F48FcVZS…`), ~86x. Named after a clip of
+    Buffett saying he'd make "Warren Currency", with a deadpan
+    Berkshire-letter site, paired against tokenized BRK.B.
+  - paws at you ($paws, `Fp4JkqEc…`), ~27x, later ~$1.6M. A viral cat meme
+    that ordinary X users were already posting.
+- **Wrote the common pattern into the narrative check, as the owner asked.**
+  The name is something people are already saying or seeing right then, and
+  it needs no explanation ("would someone who saw today's timeline get it in
+  one second?"). It applies to these five and to CHONK, JOLLY, Super Inu,
+  mucron and Glow. Pairing against a stock or $PUMP is noted as a plus, not
+  the reason.
+
 ## 2026-10-18
 
 - **RugCheck went down, so the bot now runs the security check itself until
