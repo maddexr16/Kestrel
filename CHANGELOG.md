@@ -7,6 +7,11 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-12-18
 
+- **Kestrel is public at github.com/maddexr16/Kestrel.** It's a cleaned copy: no
+  keys, emails, Telegram export or logs anywhere in its history. This repo stays
+  private with everything. Added a full README (features, sample alert, setup,
+  tuning, not-financial-advice note), an MIT license and `requirements.txt`.
+  The public repo doesn't update by itself: new work has to be copied over.
 - **Keys moved out of the code into a local `.env` file.** The Telegram bot
   token, chat ID, Anthropic key and Helius RPC URL used to be written into
   `run_scanner.ps1` and `scanner_v4 (1).py`. They now live in `.env` next to the

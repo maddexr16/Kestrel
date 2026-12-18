@@ -1,0 +1,3 @@
+requests
+anthropic        # optional: AI narrative check
+websocket-client # optional: real-time pump.fun launch stream
