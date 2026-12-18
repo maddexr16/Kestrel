@@ -1297,6 +1297,56 @@ What has worked, based on the bot owner's own winners:
    was ~$580K on 10-18. -> strong: the famous "cat on board" meme timed to
    pump.fun's own onboarding push. Small reach at launch didn't hold this
    one back.
+45. Impeach ($Impeach, F2xQeTCT...pump) -- owner winner, 12-17: "good
+   political catch, it did really good numbers". Launched 11-03, US midterm
+   election day. Site impeachsol.xyz: "The Peach of Impeachment... House
+   needs 218. Senate needs 67. We just need more peaches", with "Blue Wave,
+   Red Stamp" and "Release the Files", labeled parody and later taken over
+   by its community. Called early; ran ~44x by the bot's own tracker.
+   -> strong: the word everyone was saying that night, with an instant visual
+   pun (im-PEACH) and a mascot.
+46. A Meme Dog ($AMD, DDmGnuvr...pump) -- owner winner, 12-17: "a great
+   winner", "had to do with stocks not wanting to get tokenized and then they
+   included an animal, which is great for the memecoin space", "a 100x+",
+   "such a good narrative". The ticker is AMD's real stock ticker, and its
+   main pool trades against tokenized AMD stock. Launched 11-03. Called early;
+   ran ~144x by the bot's tracker, the best of this batch. -> strong: a
+   meme animal that turns a live finance story (stocks vs tokenization) into
+   a joke, wearing a famous ticker.
+47. Anakin Skywalker ($Anakin, ExxzYBTt...pump) -- owner winner, 12-17:
+   "another good narrative that grabbed a lot of people's attention, and those
+   are the coins that do good". Its main pool trades against $PUMP, with an X
+   (@anakinOnSol) and no site. Called 10-29 from its DexScreener profile; ran
+   ~117x by the bot's tracker. -> strong: a character everyone already knows,
+   named plainly, with no explanation needed.
+48. Warren Currency ($Warren, F48FcVZS...) -- owner winner, 12-17: "another
+   great narrative". A clip of Warren Buffett saying he will make "Warren
+   Currency" and people can have it after he's dead spread on X (a 441-follower
+   post reached ~76K views). The coin launched 12-01 paired against tokenized
+   Berkshire stock (BRK.Bx). Its site warrencurrency.com is a deadpan
+   Berkshire-style "Annual Letter to Holders" ("units outstanding have
+   compounded at an annual rate of 0%, a result we regard as satisfactory"),
+   21M supply, marked not affiliated. Called early; ran ~86x by the bot's
+   tracker. -> strong: the famous person's own words, named exactly, with a
+   site whose joke matches his voice.
+49. paws at you ($paws, Fp4JkqEc...pump) -- owner winner, 12-17: "another
+   great narrative". The viral "*paws at you*" cat meme. Its site
+   pawsatyoumeme.com collects real posts from ordinary X users doing the meme
+   ("When you have an online friend", "MY CAT DID THE THING"). Called early;
+   ran ~27x by the bot's tracker and kept climbing to ~$1.6M on 11-13. ->
+   strong: a meme people were already posting on their own, before and after
+   the coin.
+
+What these winners share (the owner asked for the common pattern): the coin's
+name is something people are ALREADY saying or seeing at that moment, and the
+coin adds nothing that needs explaining. Impeach on election night, Warren
+Currency in Buffett's own words, "paws at you" across ordinary X timelines,
+Anakin and the AMD ticker everyone already knows, like earlier CHONK, JOLLY,
+Super Inu, mucron and Glow. Ask: "Would someone who saw today's timeline get
+this name in one second, without reading the site?" If yes, and the attention
+is live (a post, an event, a meme still spreading), score it high. A stock or
+$PUMP pairing, or a deadpan site in the subject's own voice, is a plus, not
+the reason.
 
 The owner's numbers above are context, not the reason these ran. Every coin you
 see has already passed the same volume filters, and in a test on 137 of the
