@@ -1,6 +1,6 @@
-# ticket
+# Kestrel
 
-Owner: Condzz (GitHub). Remote: https://github.com/Condzz/ticket.git
+Owner: maddexr16 (GitHub). Remote: https://github.com/maddexr16/ticket.git (private, full history). Public copy: https://github.com/maddexr16/Kestrel (cleaned history, no keys).
 
 ## Project overview
 A Solana memecoin scanner (`scanner_v4 (1).py`) that filters new tokens by market
@@ -35,7 +35,7 @@ behavior change, a bug fix, a new dataset, a decision. Skip it for pure noise li
 - Merge to `main` through pull requests.
 - Keep commits small, with a short imperative subject line (e.g. "Add ticket list view").
 - Never force-push to `main` without asking first.
-- Commit author: `Condzz <55719626+Condzz@users.noreply.github.com>`.
+- Commit author: `maddexr16 <370446187+maddexr16@users.noreply.github.com>`.
 
 ## Working with Claude
 - **After running `git pull` (or `git fetch` + merge) in this repo, always summarize

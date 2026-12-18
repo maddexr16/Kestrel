@@ -14,6 +14,9 @@ without reading raw git log. Newest entries at the top. See also
   scanner if it's run by hand. **Every machine needs its own `.env`**, copied from
   `.env.example`, or the bot starts with no token (the launcher logs a warning).
   This is the first step before the repo goes public as Kestrel.
+- **The bot is now called Kestrel.** Its start/stop messages and the launcher's
+  crash alert say "Kestrel", and its Telegram display name was set to Kestrel
+  (the @TismTrencherBot username is unchanged). The repo moved to maddexr16.
 
 ## 2026-12-17
 

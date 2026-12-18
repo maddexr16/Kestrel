@@ -44,6 +44,6 @@ while ($true) {
     # The scanner's own code already tries to send its own "stopping" message
     # on a clean shutdown -- this fires regardless, so a crash or something
     # killing just python.exe (not this wrapper) still gets reported.
-    Send-TelegramAlert "Scanner process exited (code $exitCode) -- restarting in 10s. If this repeats, something's wrong."
+    Send-TelegramAlert "Kestrel process exited (code $exitCode) -- restarting in 10s. If this repeats, something's wrong."
     Start-Sleep -Seconds 10
 }

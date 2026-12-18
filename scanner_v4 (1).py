@@ -2537,7 +2537,7 @@ def main():
     load_state()
     start_time = time.time()
     last_seen = read_last_heartbeat()
-    start_msg = "Scanner v4 started ✅"
+    start_msg = "Kestrel started ✅"
     if last_seen and (start_time - last_seen) > CHECK_EVERY * 3:
         start_msg += f"\n(was down ~{fmt_duration(start_time - last_seen)})"
     if not send(start_msg):
@@ -2574,7 +2574,7 @@ def main():
         # Best-effort only: catches Ctrl+C / a clean shutdown, not a crash,
         # power loss, or the PC sleeping -- those are instead caught by the
         # "was down ~Xm" message the next time the bot starts, above.
-        send("Scanner v4 stopping ⏹")
+        send("Kestrel stopping ⏹")
 
 
 main()
