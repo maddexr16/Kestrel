@@ -35,3 +35,6 @@ tmp/
 heartbeat.json
 scanner_state.json
 scanner_state.json.tmp
+
+# Per-machine Claude Code settings (can hold keys)
+.claude/settings.local.json
