@@ -28,9 +28,27 @@ sys.stdout.reconfigure(errors="replace")
 sys.stderr.reconfigure(errors="replace")
 
 # ====== EDIT THESE ======
+def _load_dotenv(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")):
+    """Read KEY=value lines from a local .env (never committed) into os.environ."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                v = v.strip().strip('"')
+                if v:
+                    os.environ.setdefault(k.strip(), v)
+    except FileNotFoundError:
+        pass
+
+
+_load_dotenv()
+
 # Best practice: set these as environment variables instead of typing them here.
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-CHAT_ID = os.environ.get("CHAT_ID", "REDACTED_CHAT_ID")
+CHAT_ID = os.environ.get("CHAT_ID", "")
 # Optional: X (Twitter) API bearer token. Without it the bot can only check
 # that the Twitter link is a real profile link, not what the account looks like,
 # and the narrative check below won't have real tweet text to read.
@@ -119,13 +137,12 @@ REQUIRE_5M_ABOVE_HOURLY_PACE = True  # 5m volume >= (1h volume / 12)
 # coin rejected is the bundle wallets STILL holding a big chunk of supply,
 # i.e. a dump waiting to happen. A bundle that's already spread out is only
 # shown as a warning on the card.
-# Uses the owner's free Helius endpoint (repo is private, so the key lives here
-# on purpose, like the bot token). The free public RPC
+# Put your Helius endpoint (with its api-key) in SOLANA_RPC_URL in .env. The free public RPC
 # (https://api.mainnet-beta.solana.com) also works but rate-limits so hard the
 # check usually times out. Override with the SOLANA_RPC_URL env var.
 SOLANA_RPC_URL = os.environ.get(
     "SOLANA_RPC_URL",
-    "https://mainnet.helius-rpc.com/?api-key=REDACTED_HELIUS_KEY")
+    "https://api.mainnet-beta.solana.com")
 PUBLIC_RPC = "api.mainnet-beta.solana.com" in SOLANA_RPC_URL
 BUNDLE_LAUNCH_SLOTS = 2         # "launch" = the first 2 blocks the coin traded in
 BUNDLE_MAX_HELD_PCT = 10        # reject if launch wallets still hold >= this % of supply

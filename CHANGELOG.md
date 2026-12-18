@@ -5,6 +5,16 @@ picking this repo back up after a pull can see what happened since they last loo
 without reading raw git log. Newest entries at the top. See also
 [research/README.md](research/README.md) for the state of the winners-data research.
 
+## 2026-12-18
+
+- **Keys moved out of the code into a local `.env` file.** The Telegram bot
+  token, chat ID, Anthropic key and Helius RPC URL used to be written into
+  `run_scanner.ps1` and `scanner_v4 (1).py`. They now live in `.env` next to the
+  launcher (git ignores it). `run_scanner.ps1` loads it on start, and so does the
+  scanner if it's run by hand. **Every machine needs its own `.env`**, copied from
+  `.env.example`, or the bot starts with no token (the launcher logs a warning).
+  This is the first step before the repo goes public as Kestrel.
+
 ## 2026-12-17
 
 - **The narrative check has been off for a long time: the Anthropic API key

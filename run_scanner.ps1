@@ -1,12 +1,16 @@
 ﻿# Launcher for scanner_v4 (1).py — keeps it running under the TicketScanner
 # scheduled task and restarts it if it ever exits/crashes.
-# NOTE: contains the live Telegram bot token. This repo is private, so per
-# CLAUDE.md it's committed as-is on purpose (kept in sync across machines).
-
-$env:BOT_TOKEN = "REDACTED_BOT_TOKEN"
-$env:CHAT_ID   = "-REDACTED_CHAT_ID"
-# Turns on the Claude narrative check + "Looks like a past winner" line.
-$env:ANTHROPIC_API_KEY = "REDACTED_ANTHROPIC_KEY"
+# Secrets (BOT_TOKEN, CHAT_ID, ANTHROPIC_API_KEY, SOLANA_RPC_URL, ...) live in a
+# local .env file next to this script -- never in the repo. See .env.example.
+function Import-DotEnv($file) {
+    if (-not (Test-Path $file)) { return }
+    foreach ($line in Get-Content $file) {
+        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$') {
+            $val = $Matches[2].Trim().Trim('"')
+            if ($val) { Set-Item -Path "Env:$($Matches[1])" -Value $val }
+        }
+    }
+}
 
 # Sends straight to the Telegram API, independent of python -- so this still
 # works even when python.exe is the thing that just died. Best-effort: if
@@ -26,6 +30,8 @@ $paths = @("C:\Users\rroa7\ticket", "D:\sekouc\ticket")
 $folder = $paths | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $folder) { $folder = $PSScriptRoot }
 Set-Location $folder
+Import-DotEnv (Join-Path $folder ".env")
+if (-not $env:BOT_TOKEN) { "$(Get-Date -Format o) - WARNING: no BOT_TOKEN, is .env missing?" | Add-Content scanner.log }
 
 # Use the known Python 3.14 install if present, otherwise whatever "python" is on PATH.
 $python = if (Test-Path "C:\Python314\python.exe") { "C:\Python314\python.exe" } else { "python" }

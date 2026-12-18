@@ -23,8 +23,8 @@ behavior change, a bug fix, a new dataset, a decision. Skip it for pure noise li
   launch stream; the bot runs without either). The scanner runs as SYSTEM, so on the
   always-on PC install machine-wide from an elevated prompt: `C:\Python314\python.exe
   -m pip install --no-user requests anthropic websocket-client`. Set `ANTHROPIC_API_KEY` (and optionally
-  `X_BEARER_TOKEN`) in `run_scanner.ps1` to enable the narrative/Twitter checks.
-- Run: `./run_scanner.ps1` (sets `BOT_TOKEN`/`CHAT_ID` and restarts the scanner if
+  `X_BEARER_TOKEN`) in `.env` to enable the narrative/Twitter checks.
+- Run: `./run_scanner.ps1` (loads `.env` and restarts the scanner if
   it crashes). Needs to be **stopped and restarted** after any code change or
   `git pull` — Python only reads the file once, at startup.
 - Test: no automated tests yet.
@@ -47,5 +47,5 @@ behavior change, a bug fix, a new dataset, a decision. Skip it for pure noise li
   plainly rather than skipping the summary. This applies to every session, everyone's
   machine, every time — not just when it's asked for.
 - Ask before any action that is hard to reverse (force-push, deleting branches or files).
-- This repo is private, so committing secrets (e.g. the Telegram bot token in `scanner_v4 (1).py`) is allowed and should be kept as-is. Do not strip or move them.
+- **Never commit secrets.** Keys (BOT_TOKEN, CHAT_ID, ANTHROPIC_API_KEY, SOLANA_RPC_URL with its Helius key, X_BEARER_TOKEN) live only in a local `.env` next to `run_scanner.ps1`, which `.gitignore` blocks. `.env.example` lists the names. Each machine needs its own `.env`.
 - Shared skills go in `.claude/skills/`, shared agents in `.claude/agents/`.
