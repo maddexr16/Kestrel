@@ -14,6 +14,130 @@ $20K–$180K market-cap range.
 
 ---
 
+## Setup (Windows, about 10 minutes)
+
+No coding needed. Do the steps in order. On a Mac or Linux? See [the notes below](#mac-and-linux).
+
+### Step 1: Install Python
+
+1. Download Python from [python.org/downloads](https://www.python.org/downloads/) (3.10 or newer).
+2. Open the installer and **tick "Add python.exe to PATH"** if you see that box.
+3. Click **Install Now**.
+
+### Step 2: Download Kestrel
+
+1. At the top of this page, click the green **Code** button, then **Download ZIP**.
+2. Right-click the ZIP and choose **Extract All**.
+3. Open the extracted folder until you see `README.md` and `requirements.txt`.
+
+### Step 3: Open a terminal in that folder
+
+1. Click the address bar at the top of the folder window.
+2. Type `powershell` and press **Enter**. A blue or black window opens.
+3. Paste this and press **Enter**:
+
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+
+Keep this window open. You'll use it again.
+
+### Step 4: Make your Telegram bot
+
+1. In Telegram, open [@BotFather](https://t.me/BotFather) and send `/newbot`.
+2. Pick a name and a username.
+3. BotFather sends you a **token**, which looks like `123456789:ABCdef...`. Copy it.
+
+Treat the token like a password. Anyone who has it can control your bot.
+
+### Step 5: Get your chat ID
+
+This tells the bot where to send alerts.
+
+1. Open your new bot in Telegram and press **Start**.
+2. Put your token into this link, then open it in your browser:
+
+   ```
+   https://api.telegram.org/botYOUR_TOKEN/getUpdates
+   ```
+
+   Keep the word `bot` right before the token, with no space.
+3. Find `"chat":{"id":123456789`. That number is your **chat ID**.
+
+If the page only shows `"result":[]`, send your bot another message and refresh.
+
+### Step 6: Add your token and chat ID
+
+1. In the terminal, run these one at a time:
+
+   ```powershell
+   copy .env.example .env
+   notepad .env
+   ```
+2. Notepad opens. Fill in the first two lines:
+
+   ```
+   BOT_TOKEN=paste your token here
+   CHAT_ID=paste your chat ID here
+   ```
+3. **Delete the whole line that starts with `SOLANA_RPC_URL`**, unless you have a Helius key (see [Optional extras](#optional-extras)).
+4. Save and close Notepad.
+
+### Step 7: Start it
+
+```powershell
+python "scanner_v4 (1).py"
+```
+
+Telegram should say **"Kestrel started ✅"**. That's it, you're done!
+
+- **To stop it:** press `Ctrl+C` in the terminal.
+- **To start it again:** open the terminal (Step 3) and run the Step 7 command.
+- **Keep the window open and the PC awake.** Kestrel only scans while it's running.
+- No alerts right away is normal. Most coins don't pass the checks.
+
+### Something not working?
+
+| What you see | Fix |
+|---|---|
+| `python` is not recognized | Run the Python installer again and tick "Add python.exe to PATH". Then open a new terminal. |
+| `No such file or directory` | The terminal is in the wrong folder. Redo Step 3 from the folder that has `README.md` in it. |
+| `Startup message NOT confirmed delivered` | Your token or chat ID is wrong, or you haven't pressed **Start** in the bot's chat. |
+| You changed `.env` and nothing happened | Stop Kestrel with `Ctrl+C` and start it again. |
+
+### Optional extras
+
+Kestrel works without these. To add one, put it on its own line in `.env` and restart.
+
+| Line in `.env` | What it adds |
+|---|---|
+| `SOLANA_RPC_URL=` | **Recommended.** Makes the bundle and linked-wallet checks reliable. Get a free RPC URL from [Helius](https://www.helius.dev/) and paste the whole URL. |
+| `ANTHROPIC_API_KEY=` | Turns on the AI narrative check. This is a paid API key from [console.anthropic.com](https://console.anthropic.com/). |
+| `X_BEARER_TOKEN=` | Checks X accounts in more detail. |
+
+**Post to a group instead of a private chat:** add the bot to the group, send `/start` in the group, then repeat Step 5. A group's chat ID starts with a minus sign, so copy that too. For a channel, add the bot as an admin and post any message.
+
+**Restart automatically after a crash:** use this command instead of the one in Step 7. The window stays blank because messages go to `scanner.log`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File run_scanner.ps1
+```
+
+### Mac and Linux
+
+Follow the same steps, with these commands:
+
+```bash
+python3 -m pip install -r requirements.txt
+cp .env.example .env
+nano .env
+python3 "scanner_v4 (1).py"
+```
+
+If `pip` says "externally managed environment", run `python3 -m venv venv && source venv/bin/activate` first. Run that `source` command again each time you open a new terminal.
+
+> 🔒 Never share your `.env` file or upload it anywhere. It holds your keys.
+
 ## What it does
 
 - **Watches launches in real time** through the pump.fun launch stream, the
@@ -82,38 +206,6 @@ DexScreener • Solscan • RugCheck • GMGN • Birdeye
 🚀 $EXMPL did 3x since the call
 $41.2K → $124K in 52m
 ```
-
-## Quick start
-
-You need **Python 3.10+** and a **Telegram bot** (free, takes two minutes).
-
-1. **Get the code**
-   ```bash
-   git clone https://github.com/maddexr16/Kestrel.git
-   cd Kestrel
-   pip install -r requirements.txt
-   ```
-2. **Make a Telegram bot.** Message [@BotFather](https://t.me/BotFather), send
-   `/newbot`, and copy the token it gives you. Add the bot to your group or channel
-   (as an admin for a channel) and get the chat ID. One way: send a message in the
-   chat, then open `https://api.telegram.org/bot<TOKEN>/getUpdates`.
-3. **Add your keys.** Copy `.env.example` to `.env` and fill it in:
-
-   | Setting | Needed? | What it's for |
-   |---|---|---|
-   | `BOT_TOKEN` | **yes** | your Telegram bot's token |
-   | `CHAT_ID` | **yes** | where alerts are posted |
-   | `SOLANA_RPC_URL` | recommended | a [Helius](https://www.helius.dev/) RPC URL (free tier works). The public RPC rate-limits so hard that the bundle and linked-wallet checks often time out. |
-   | `ANTHROPIC_API_KEY` | optional | turns on the AI narrative check and "looks like a past winner" |
-   | `X_BEARER_TOKEN` | optional | richer X account checks |
-
-   `.env` is git-ignored. Never commit it.
-4. **Run it**
-   - Windows: `./run_scanner.ps1` (restarts the scanner if it ever crashes and
-     sends you a Telegram alert when it does)
-   - Mac/Linux: `python "scanner_v4 (1).py"` (the scanner reads `.env` itself)
-
-   You'll get a "Kestrel started ✅" message in Telegram when it's live.
 
 ## Tuning
 
