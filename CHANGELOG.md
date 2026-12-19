@@ -7,6 +7,11 @@ without reading raw git log. Newest entries at the top. See also
 
 ## 2026-12-18
 
+- **Rewrote the README setup for complete beginners.** It's now seven small
+  Windows steps near the top (no git needed), with a fix-it table, and the
+  optional keys moved out of the way. It also says to delete the sample
+  `SOLANA_RPC_URL` line if you have no Helius key, because the placeholder would
+  override the working public default. No scanner code changed.
 - **Kestrel is public at github.com/maddexr16/Kestrel.** It's a cleaned copy: no
   keys, emails, Telegram export or logs anywhere in its history. This repo stays
   private with everything. Added a full README (features, sample alert, setup,
